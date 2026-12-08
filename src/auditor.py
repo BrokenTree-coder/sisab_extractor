@@ -1,9 +1,12 @@
-import json
+from __future__ import annotations
+
 import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.extratores import ExtratorBase, carregar_catalogos, obter_extrator
+from src.extratores.cid import extrair_codigos_cid_ciap
 
 # mapeia mes numerico para sigla usada pelo portal do sisab
 MESES_SISAB = {
@@ -22,7 +25,6 @@ MESES_SISAB = {
 }
 
 PADRAO_COMPETENCIA = re.compile(r"\b[A-Z]{3}/\d{4}\b")
-PADRAO_CODIGO = re.compile(r"\b(CID|CIAP)\s*\(([A-Z0-9]+)\)")
 PADRAO_IBGE = re.compile(r"^\d{6,7}$")
 
 
@@ -46,31 +48,30 @@ def ym_para_sisab(competencia_ym: str) -> str:
     return f"{MESES_SISAB[mes]}/{ano_str}"
 
 
-def _extrair_codigos(texto: str) -> list[str]:
-    # extrai pares de sistema e codigo a partir do texto
-    encontrados = PADRAO_CODIGO.findall(texto.upper())
-    return [f"{sistema}:{codigo}" for sistema, codigo in encontrados]
-
-
 def _dividir_linha_csv(linha: str) -> list[str]:
-    # divide linha por ponto e virgula descartando campo vazio final
-    campos = [campo.strip() for campo in linha.strip().split(";")]
-    if campos and campos[-1] == "":
-        campos.pop()
-    return campos
+    # remove apenas o ';' sobrando no fim da linha (preservando celulas vazias reais)
+    limpa = linha.rstrip("\r\n")
+    if limpa.endswith(";"):
+        limpa = limpa[:-1]
+    return [campo.strip() for campo in limpa.split(";")]
 
 
 def auditar_csv_sisab(
     caminho_csv: Path,
     competencia_ym: str,
-    codigos_esperados: list[dict[str, str]],
+    codigos_esperados: list[dict[str, str]] | None = None,
+    tipo: str = "cid",
+    extrator: ExtratorBase | None = None,
 ) -> ResultadoAuditoria:
+    # validacoes comuns a todos os relatorios + regras especificas da estrategia (extrator)
     erros: list[str] = []
     competencia_esperada = ym_para_sisab(competencia_ym)
-    esperados_set = {
-        f"{item['sistema'].upper()}:{item['codigo'].upper()}"
-        for item in codigos_esperados
-    }
+
+    if extrator is None:
+        extrator = obter_extrator(
+            portal_cfg={"linha": "", "coluna": "", "unidade_geografica": ""},
+            modulo_cfg={"tipo": tipo, "codigos": list(codigos_esperados or [])},
+        )
 
     if not caminho_csv.exists() or caminho_csv.stat().st_size == 0:
         return ResultadoAuditoria(valido=False, erros=["arquivo inexistente ou vazio"])
@@ -91,7 +92,7 @@ def auditar_csv_sisab(
         if linha_lower.startswith("competência:") or linha_lower.startswith("competencia:"):
             competencias_encontradas = PADRAO_COMPETENCIA.findall(linha_limpa.upper())
         elif linha_lower.startswith("ciap/cid:"):
-            codigos_no_filtro.update(_extrair_codigos(linha_limpa))
+            codigos_no_filtro.update(extrair_codigos_cid_ciap(linha_limpa))
         elif linha_lower.startswith("uf;ibge;municipio;"):
             indice_cabecalho = idx
             colunas_cabecalho = _dividir_linha_csv(linha_bruta)
@@ -104,14 +105,9 @@ def auditar_csv_sisab(
             f"encontrado {competencias_encontradas}"
         )
 
-    # confere se os codigos aplicados no filtro batem exatamente com o catalogo
-    if codigos_no_filtro != esperados_set:
-        erros.append(
-            f"filtro cid divergente: esperado {sorted(esperados_set)}, "
-            f"encontrado {sorted(codigos_no_filtro)}"
-        )
-
     if indice_cabecalho is None:
+        erros_especificos, _ = extrator.auditar_especifico(codigos_no_filtro, [])
+        erros.extend(erros_especificos)
         erros.append("cabecalho da tabela (Uf;Ibge;Municipio;) nao encontrado")
         return ResultadoAuditoria(
             valido=False,
@@ -120,18 +116,12 @@ def auditar_csv_sisab(
             codigos_no_filtro=codigos_no_filtro,
         )
 
-    # valida as colunas de cid presentes no cabecalho truncado da tabela
-    codigos_nas_colunas: list[str] = []
-    for col in colunas_cabecalho[3:]:
-        extraidos = _extrair_codigos(col)
-        if not extraidos:
-            erros.append(f"coluna de codigo nao reconhecida no cabecalho: {col}")
-        else:
-            codigos_nas_colunas.append(extraidos[0])
-
-    colunas_fora_do_catalogo = set(codigos_nas_colunas) - esperados_set
-    if colunas_fora_do_catalogo:
-        erros.append(f"colunas fora do catalogo esperado: {sorted(colunas_fora_do_catalogo)}")
+    # delega a validacao de filtro e colunas de medida para a estrategia do modulo
+    erros_especificos, codigos_nas_colunas = extrator.auditar_especifico(
+        codigos_no_filtro=codigos_no_filtro,
+        colunas_medidas=colunas_cabecalho[3:],
+    )
+    erros.extend(erros_especificos)
 
     # le as linhas de dados ate encontrar o rodape de auditoria
     total_registros = 0
@@ -149,13 +139,15 @@ def auditar_csv_sisab(
             encontrou_rodape = True
             continue
         if texto_lower.startswith("dado gerado em:"):
-            data_geracao = texto.split(":", 1)[1].strip()
+            data_geracao = texto.split(":", 1)[1].strip(" ;")
             continue
 
         if encontrou_rodape:
             continue
 
         campos = _dividir_linha_csv(linha_bruta)
+        if campos and campos[0].lower().startswith("total"):
+            continue
         if len(campos) != num_colunas:
             erros.append(f"linha com quantidade inesperada de colunas: {texto}")
             continue
@@ -168,6 +160,8 @@ def auditar_csv_sisab(
     # confirma que o arquivo chegou ate o rodape sem truncamento
     if not encontrou_rodape:
         erros.append("rodape oficial (Fonte:) ausente; possivel arquivo truncado")
+    if not data_geracao:
+        erros.append("rodape oficial (Dado gerado em:) ausente; possivel arquivo truncado")
 
     return ResultadoAuditoria(
         valido=len(erros) == 0,
@@ -183,24 +177,26 @@ def auditar_csv_sisab(
 if __name__ == "__main__":
     # utilitario de linha de comando para validar um csv ja baixado
     if len(sys.argv) != 4:
-        print("uso: python src/auditor.py <caminho_csv> <modulo> <competencia_aaaa-mm>")
+        print("uso: python -m src.auditor <caminho_csv> <modulo> <competencia_aaaa-mm>")
         sys.exit(1)
 
     caminho_arquivo = Path(sys.argv[1])
     modulo = sys.argv[2]
     competencia = sys.argv[3]
 
-    catalogo_path = Path(__file__).resolve().parent.parent / "config" / "catalogo_morbidades.json"
-    catalogo = json.loads(catalogo_path.read_text(encoding="utf-8"))
+    pasta_catalogos = Path(__file__).resolve().parent.parent / "config" / "catalogos"
+    definicoes = carregar_catalogos(pasta_catalogos)
 
-    if modulo not in catalogo["modulos"]:
-        print(f"modulo desconhecido: {modulo}")
+    if modulo not in definicoes:
+        print(f"modulo desconhecido: {modulo} (disponiveis: {', '.join(sorted(definicoes))})")
         sys.exit(1)
 
-    codigos = catalogo["modulos"][modulo]["codigos"]
-    resultado = auditar_csv_sisab(caminho_arquivo, competencia, codigos)
+    definicao = definicoes[modulo]
+    extrator_mod = obter_extrator(definicao.portal, definicao.cfg)
+    resultado = auditar_csv_sisab(caminho_arquivo, competencia, extrator=extrator_mod)
 
     print(f"valido: {resultado.valido}")
+    print(f"tipo: {definicao.tipo}")
     print(f"competencias: {resultado.competencias_encontradas}")
     print(f"filtro cid: {sorted(resultado.codigos_no_filtro)}")
     print(f"colunas tabela: {resultado.codigos_nas_colunas}")
@@ -208,3 +204,4 @@ if __name__ == "__main__":
     print(f"data geracao: {resultado.data_geracao}")
     if resultado.erros:
         print("erros:", resultado.erros)
+        sys.exit(1)

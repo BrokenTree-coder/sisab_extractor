@@ -1,4 +1,5 @@
 {
+  "prefixo_lote": "J",
   "portal": {
     "url": "https://sisab.saude.gov.br/paginas/acessoRestrito/relatorio/federal/saude/RelSauProducao.xhtml",
     "linha": "MUN.CO_MUNICIPIO_IBGE",
@@ -12,18 +13,21 @@
   "modulos": {
     "sifg": {
       "nome": "Sifilis em Gestante",
+      "tipo": "cid",
       "codigos": [
         { "sistema": "CID", "codigo": "O981" }
       ]
     },
     "hepa": {
       "nome": "Hepatites Virais",
+      "tipo": "cid",
       "codigos": [
         { "sistema": "CID", "codigo": "O984" }
       ]
     },
     "sifc": {
       "nome": "Sifilis Congenita",
+      "tipo": "cid",
       "codigos": [
         { "sistema": "CID", "codigo": "A50" },
         { "sistema": "CID", "codigo": "A500" },
@@ -39,18 +43,21 @@
     },
     "src": {
       "nome": "Sindrome da Rubeola Congenita",
+      "tipo": "cid",
       "codigos": [
         { "sistema": "CID", "codigo": "P350" }
       ]
     },
     "tetn": {
       "nome": "Tetano Neonatal",
+      "tipo": "cid",
       "codigos": [
         { "sistema": "CID", "codigo": "A33" }
       ]
     },
     "toxc": {
       "nome": "Toxoplasmose Congenita",
+      "tipo": "cid",
       "codigos": [
         { "sistema": "CID", "codigo": "P371" }
       ]

@@ -1,7 +1,7 @@
 # Mapa de Cobertura — Pipeline SISAB
 
-- gerado em (utc): `2026-11-26T17:48:57+00:00`
-- versao do pipeline: `sisab-1.0.0`
+- gerado em (utc): `2026-12-08T12:59:37+00:00`
+- versao do pipeline: `sisab-2.0.0`
 - temas cobertos: `hepa, sifc, sifg, src, tetn, toxc`
 - anos na janela: `2013 a 2026` (14 anos)
 - municipios de referencia ibge: `5571` (27 UFs)

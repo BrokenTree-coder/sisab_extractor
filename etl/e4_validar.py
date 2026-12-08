@@ -3,10 +3,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import re
 import statistics
 import sys
-import unicodedata
 import urllib.error
 import urllib.request
 from collections import defaultdict
@@ -14,12 +12,27 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from etl.comum import (
+    PADRAO_ID_SUFIXO,
+    chave_indicador_gold,
+    formatar_caminho,
+    gerar_competencias,
+    iterar_tabela,
+    ler_colunas_tabela,
+    normalizar_texto,
+    parsear_numero_estrito,
+    sem_ultimo_pv,
+)
+
 BRONZE_DIR = BASE_DIR / "data" / "bronze"
 REGISTRO_PATH = BASE_DIR / "registro" / "registro_bronze.csv"
-SILVER_CSV_PATH = BASE_DIR / "data" / "silver" / "silver_sisab_valor.csv"
+SILVER_PARQUET_PATH = BASE_DIR / "data" / "silver" / "silver_sisab_valor.parquet"
 GOLD_DIR = BASE_DIR / "data" / "gold"
-GOLD_MUN_CSV_PATH = GOLD_DIR / "gold_sisab_municipio_ano.csv"
-GOLD_UF_CSV_PATH = GOLD_DIR / "gold_sisab_uf_ano.csv"
+GOLD_MUN_PARQUET_PATH = GOLD_DIR / "gold_sisab_municipio_ano.parquet"
+GOLD_UF_PARQUET_PATH = GOLD_DIR / "gold_sisab_uf_ano.parquet"
 MUNICIPIOS_REF_PATH = BASE_DIR / "referencias" / "municipios_ibge.csv"
 RELATORIO_E4_PATH = GOLD_DIR / "relatorio_e4_validacao.json"
 COBERTURA_V5_CSV_PATH = GOLD_DIR / "cobertura_v5_por_tema.csv"
@@ -28,7 +41,6 @@ COMPARACAO_V6_CSV_PATH = GOLD_DIR / "comparacao_v6_externa.csv"
 URL_IBGE_MUNICIPIOS = (
     "https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado"
 )
-PADRAO_ID_SUFIXO = re.compile(r"_(?P<id_consulta>[LJ]\d{4})\.csv$")
 
 UF_PARA_COD_IBGE = {
     "RO": "11",
@@ -61,50 +73,7 @@ UF_PARA_COD_IBGE = {
 }
 
 
-def normalizar_texto(texto: str) -> str:
-    # remove acentos e espacos excedentes para comparacoes seguras
-    sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
-    return " ".join(sem_acento.strip().lower().split())
-
-
-def formatar_caminho(caminho: Path, base: Path) -> str:
-    # exibe caminho relativo a raiz do projeto quando possivel
-    try:
-        return caminho.resolve().relative_to(base.resolve()).as_posix()
-    except ValueError:
-        return caminho.as_posix()
-
-
-def parsear_numero(texto: str) -> int | float:
-    # converte texto numerico preservando inteiros quando possivel
-    limpo = texto.strip()
-    if "," in limpo:
-        limpo = limpo.replace(".", "").replace(",", ".")
-    elif re.fullmatch(r"\d{1,3}(?:\.\d{3})+", limpo):
-        limpo = limpo.replace(".", "")
-    numero = float(limpo)
-    if numero.is_integer():
-        return int(numero)
-    return numero
-
-
-def gerar_competencias(inicio: str, fim: str) -> list[str]:
-    # expande intervalo aaaa-mm em lista ordenada de competencias mensais
-    ano_ini, mes_ini = map(int, inicio.split("-"))
-    ano_fim, mes_fim = map(int, fim.split("-"))
-    competencias: list[str] = []
-    ano, mes = ano_ini, mes_ini
-    while (ano, mes) <= (ano_fim, mes_fim):
-        competencias.append(f"{ano:04d}-{mes:02d}")
-        mes += 1
-        if mes > 12:
-            mes = 1
-            ano += 1
-    return competencias
-
-
 def baixar_tabela_municipios_ibge(destino: Path, timeout: int = 30) -> int:
-    # consulta a api oficial de localidades do ibge e gera referencias/municipios_ibge.csv
     req = urllib.request.Request(
         URL_IBGE_MUNICIPIOS,
         headers={"User-Agent": "sisab-etl-validacao/1.0"},
@@ -123,7 +92,6 @@ def baixar_tabela_municipios_ibge(destino: Path, timeout: int = 30) -> int:
         uf_cod = str(item.get("UF-id") or "").strip()
         regiao = str(item.get("regiao-nome") or "").strip()
 
-        # fallback caso a resposta venha no formato hierarquico padrao
         if not uf_sigla:
             reg_imed = item.get("regiao-imediata") or {}
             reg_inter = reg_imed.get("regiao-intermediaria") or {}
@@ -164,7 +132,6 @@ def baixar_tabela_municipios_ibge(destino: Path, timeout: int = 30) -> int:
 def carregar_tabela_municipios(
     caminho: Path, baixar_se_ausente: bool = True, forcar_download: bool = False
 ) -> dict[str, dict[str, str]]:
-    # carrega tabela de referencia de municipios indexada por codigo ibge de seis digitos
     if forcar_download or (not caminho.exists() and baixar_se_ausente):
         print(f"baixando tabela oficial de municipios do ibge em {URL_IBGE_MUNICIPIOS} ...")
         qtd = baixar_tabela_municipios_ibge(caminho)
@@ -177,8 +144,7 @@ def carregar_tabela_municipios(
 
     referencia: dict[str, dict[str, str]] = {}
     with caminho.open("r", encoding="utf-8-sig", newline="") as arquivo:
-        leitor = csv.DictReader(arquivo)
-        for linha in leitor:
+        for linha in csv.DictReader(arquivo):
             cod6 = (linha.get("cod_ibge_6") or "").strip()
             if not cod6:
                 cod7 = (linha.get("cod_ibge_7") or "").strip()
@@ -196,7 +162,6 @@ def carregar_tabela_municipios(
 
 
 def carregar_registro(caminho: Path) -> dict[str, dict[str, str]]:
-    # carrega o registro da camada bronze indexado por id_consulta
     if not caminho.exists():
         raise FileNotFoundError(f"registro nao encontrado: {caminho}")
     registros: dict[str, dict[str, str]] = {}
@@ -211,7 +176,6 @@ def carregar_registro(caminho: Path) -> dict[str, dict[str, str]]:
 def validar_v1_registro_completo(
     bronze_dir: Path, registros: dict[str, dict[str, str]]
 ) -> dict[str, object]:
-    # verifica correspondencia de cem por cento entre arquivos da bronze e linhas do registro
     arquivos_csv = sorted(bronze_dir.rglob("*.csv")) if bronze_dir.exists() else []
     arquivos_por_id: dict[str, int] = defaultdict(int)
     arquivos_sem_id: list[str] = []
@@ -264,7 +228,6 @@ def validar_v1_registro_completo(
 def somar_valores_bronze_por_tema(
     bronze_dir: Path, registros: dict[str, dict[str, str]]
 ) -> tuple[dict[str, int | float], list[str]]:
-    # recalcula somas diretamente da bronze e checa linhas de total quando presentes no csv
     soma_bronze: dict[str, int | float] = defaultdict(int)
     divergencias_total_csv: list[str] = []
 
@@ -277,28 +240,23 @@ def somar_valores_bronze_por_tema(
             continue
         tema = registros[id_c]["tema"]
 
-        with caminho.open("r", encoding="latin-1", errors="replace") as arquivo:
-            linhas = [linha.rstrip("\r\n") for linha in arquivo]
+        linhas = caminho.read_bytes().decode("latin-1", errors="replace").splitlines()
 
         idx_cab = None
         for idx, linha in enumerate(linhas):
             if ";" not in linha:
                 continue
-            cols = [normalizar_texto(c) for c in linha.split(";")]
+            cols = [normalizar_texto(c) for c in sem_ultimo_pv(linha).split(";")]
             if "ibge" in cols and ("municipio" in cols or "uf" in cols):
                 idx_cab = idx
                 break
         if idx_cab is None:
             continue
 
-        cab = linhas[idx_cab].split(";")
-        while cab and not cab[-1].strip():
-            cab.pop()
+        cab = sem_ultimo_pv(linhas[idx_cab]).split(";")
         cols_norm = [normalizar_texto(c) for c in cab]
         idx_ibge = cols_norm.index("ibge")
-        fixos = {
-            i for i, c in enumerate(cols_norm) if c in {"uf", "ibge", "municipio"}
-        }
+        fixos = {i for i, c in enumerate(cols_norm) if c in {"uf", "ibge", "municipio"}}
         indices_medidas = [
             i for i, c in enumerate(cols_norm) if i not in fixos and c and c != "total"
         ]
@@ -314,14 +272,14 @@ def somar_valores_bronze_por_tema(
             norm = normalizar_texto(stripada)
             if norm.startswith("fonte:") or norm.startswith("dado gerado em:"):
                 break
-            partes = [p.strip() for p in stripada.split(";")]
+            partes = [p.strip() for p in sem_ultimo_pv(linha).split(";")]
             if not partes:
                 continue
             if normalizar_texto(partes[0]).startswith("total"):
                 total_parcial = 0
                 for idx_col in indices_medidas:
                     if idx_col < len(partes) and partes[idx_col] not in {"", "-", "--"}:
-                        total_parcial += parsear_numero(partes[idx_col])
+                        total_parcial += parsear_numero_estrito(partes[idx_col])
                 soma_linha_total = total_parcial
                 continue
             if idx_ibge >= len(partes):
@@ -331,7 +289,7 @@ def somar_valores_bronze_por_tema(
                 continue
             for idx_col in indices_medidas:
                 if idx_col < len(partes) and partes[idx_col] not in {"", "-", "--"}:
-                    soma_arquivo += parsear_numero(partes[idx_col])
+                    soma_arquivo += parsear_numero_estrito(partes[idx_col])
 
         soma_bronze[tema] += soma_arquivo
         if soma_linha_total is not None and soma_linha_total != soma_arquivo:
@@ -342,47 +300,115 @@ def somar_valores_bronze_por_tema(
     return soma_bronze, divergencias_total_csv
 
 
+def _resumir_silver_streaming(
+    silver_path: Path,
+    municipios_ref: dict[str, dict[str, str]],
+    prefixo_indicador: str = "",
+) -> dict[str, object]:
+    """Percorre a silver uma unica vez em streaming e coleta estatisticas para V2, V4 e V5."""
+    colunas_disp = ler_colunas_tabela(silver_path)
+    tem_tipo = "tipo_coluna" in colunas_disp
+    cols_leitura = ["tema", "mun", "uf", "ano", "mes", "medida", "valor"]
+    if tem_tipo:
+        cols_leitura.append("tipo_coluna")
+
+    soma_silver_tema: dict[str, int | float] = defaultdict(int)
+    soma_silver_brasil_ano_ind: dict[tuple[int, str], int | float] = defaultdict(int)
+    indicador_para_tema: dict[str, str] = {}
+
+    chaves_silver: set[tuple[str, str]] = set()
+    muns_silver: set[str] = set()
+    linhas_silver_total = 0
+    linhas_silver_validas = 0
+
+    comps_com_valor: dict[str, set[str]] = defaultdict(set)
+    muns_com_valor: dict[str, set[str]] = defaultdict(set)
+    celulas_com_valor: dict[str, set[tuple[str, str]]] = defaultdict(set)
+
+    for row in iterar_tabela(silver_path, colunas=cols_leitura):
+        linhas_silver_total += 1
+        tema = str(row["tema"]).strip()
+        mun = str(row["mun"]).strip()
+        uf = str(row["uf"]).strip().upper()
+        ano = int(row["ano"])
+        mes = int(row["mes"])
+        medida = str(row["medida"]).strip()
+        tipo_col = str(row.get("tipo_coluna") or "cid").strip().lower() if tem_tipo else "cid"
+        val = parsear_numero_estrito(row["valor"])
+
+        indicador = chave_indicador_gold(
+            tema=tema,
+            medida=medida,
+            tipo_coluna=tipo_col,
+            prefixo=prefixo_indicador,
+        )
+        indicador_para_tema[indicador] = tema
+
+        soma_silver_tema[tema] += val
+        soma_silver_brasil_ano_ind[(ano, indicador)] += val
+
+        chaves_silver.add((mun, uf))
+        muns_silver.add(mun)
+        if mun in municipios_ref and municipios_ref[mun]["uf"] == uf:
+            linhas_silver_validas += 1
+
+        if val != 0:
+            comp = f"{ano:04d}-{mes:02d}"
+            comps_com_valor[tema].add(comp)
+            muns_com_valor[tema].add(mun)
+            celulas_com_valor[tema].add((mun, comp))
+
+    return {
+        "soma_silver_tema": soma_silver_tema,
+        "soma_silver_brasil_ano_ind": soma_silver_brasil_ano_ind,
+        "indicador_para_tema": indicador_para_tema,
+        "chaves_silver": chaves_silver,
+        "muns_silver": muns_silver,
+        "linhas_silver_total": linhas_silver_total,
+        "linhas_silver_validas": linhas_silver_validas,
+        "comps_com_valor": comps_com_valor,
+        "muns_com_valor": muns_com_valor,
+        "celulas_com_valor": celulas_com_valor,
+    }
+
+
 def validar_v2_soma_territorial(
     bronze_dir: Path,
     registros: dict[str, dict[str, str]],
-    silver_rows: list[dict[str, str]],
+    resumo_silver: dict[str, object],
     gold_mun_path: Path,
     gold_uf_path: Path,
 ) -> dict[str, object]:
-    # verifica conservacao de somas entre bronze, silver, municipios, ufs e brasil
     soma_bronze_tema, div_total_csv = somar_valores_bronze_por_tema(bronze_dir, registros)
 
-    soma_silver_tema: dict[str, int | float] = defaultdict(int)
-    soma_silver_brasil_ano: dict[tuple[int, str], int | float] = defaultdict(int)
-    for row in silver_rows:
-        tema = row["tema"]
+    soma_silver_tema: dict[str, int | float] = resumo_silver["soma_silver_tema"]
+    soma_silver_brasil_ano: dict[tuple[int, str], int | float] = resumo_silver[
+        "soma_silver_brasil_ano_ind"
+    ]
+    indicador_para_tema: dict[str, str] = resumo_silver["indicador_para_tema"]
+
+    colunas_mun = ler_colunas_tabela(gold_mun_path)
+    indicadores = [c for c in colunas_mun if c not in {"mun", "uf", "ano"}]
+
+    soma_mun_por_uf_ano: dict[tuple[str, int, str], int | float] = defaultdict(int)
+    for row in iterar_tabela(gold_mun_path):
+        uf = str(row["uf"]).strip().upper()
         ano = int(row["ano"])
-        val = parsear_numero(row["valor"])
-        soma_silver_tema[tema] += val
-        soma_silver_brasil_ano[(ano, tema)] += val
+        for ind in indicadores:
+            soma_mun_por_uf_ano[(uf, ano, ind)] += parsear_numero_estrito(row[ind])
 
-    with gold_mun_path.open("r", encoding="utf-8-sig", newline="") as f_mun:
-        leitor_mun = csv.DictReader(f_mun)
-        colunas_mun = leitor_mun.fieldnames or []
-        temas = [c for c in colunas_mun if c not in {"mun", "uf", "ano"}]
-        soma_mun_por_uf_ano: dict[tuple[str, int, str], int | float] = defaultdict(int)
-        for row in leitor_mun:
-            uf = row["uf"].strip().upper()
-            ano = int(row["ano"])
-            for tema in temas:
-                soma_mun_por_uf_ano[(uf, ano, tema)] += parsear_numero(row[tema])
-
-    with gold_uf_path.open("r", encoding="utf-8-sig", newline="") as f_uf:
-        leitor_uf = csv.DictReader(f_uf)
-        soma_uf_direto: dict[tuple[str, int, str], int | float] = defaultdict(int)
-        soma_uf_por_brasil_ano: dict[tuple[int, str], int | float] = defaultdict(int)
-        for row in leitor_uf:
-            uf = row["uf"].strip().upper()
-            ano = int(row["ano"])
-            for tema in temas:
-                val = parsear_numero(row[tema])
-                soma_uf_direto[(uf, ano, tema)] = val
-                soma_uf_por_brasil_ano[(ano, tema)] += val
+    soma_uf_direto: dict[tuple[str, int, str], int | float] = defaultdict(int)
+    soma_uf_por_brasil_ano: dict[tuple[int, str], int | float] = defaultdict(int)
+    soma_uf_por_tema: dict[str, int | float] = defaultdict(int)
+    for row in iterar_tabela(gold_uf_path):
+        uf = str(row["uf"]).strip().upper()
+        ano = int(row["ano"])
+        for ind in indicadores:
+            val = parsear_numero_estrito(row[ind])
+            soma_uf_direto[(uf, ano, ind)] = val
+            soma_uf_por_brasil_ano[(ano, ind)] += val
+            tema_ind = indicador_para_tema.get(ind, ind)
+            soma_uf_por_tema[tema_ind] += val
 
     div_bronze_silver: list[str] = []
     for tema in sorted(set(soma_bronze_tema) | set(soma_silver_tema)):
@@ -396,29 +422,28 @@ def validar_v2_soma_territorial(
         v_mun = soma_mun_por_uf_ano.get(chave, 0)
         v_uf = soma_uf_direto.get(chave, 0)
         if v_mun != v_uf:
-            uf, ano, tema = chave
-            div_mun_uf.append(f"{uf}/{ano}/{tema}: soma_muns={v_mun} != gold_uf={v_uf}")
+            uf, ano, ind = chave
+            div_mun_uf.append(f"{uf}/{ano}/{ind}: soma_muns={v_mun} != gold_uf={v_uf}")
 
     div_uf_brasil: list[str] = []
     for chave in sorted(set(soma_uf_por_brasil_ano) | set(soma_silver_brasil_ano)):
         v_uf = soma_uf_por_brasil_ano.get(chave, 0)
         v_br = soma_silver_brasil_ano.get(chave, 0)
         if v_uf != v_br:
-            ano, tema = chave
-            div_uf_brasil.append(f"BR/{ano}/{tema}: soma_ufs={v_uf} != brasil_silver={v_br}")
+            ano, ind = chave
+            div_uf_brasil.append(f"BR/{ano}/{ind}: soma_ufs={v_uf} != brasil_silver={v_br}")
 
     aprovado = not (div_total_csv or div_bronze_silver or div_mun_uf or div_uf_brasil)
+    temas_todos = sorted(set(soma_bronze_tema) | set(soma_silver_tema) | set(soma_uf_por_tema))
     return {
         "status": "aprovado" if aprovado else "reprovado",
         "totais_por_tema": {
             tema: {
                 "bronze": soma_bronze_tema.get(tema, 0),
                 "silver_brasil": soma_silver_tema.get(tema, 0),
-                "gold_uf_somado": sum(
-                    v for (a, t), v in soma_uf_por_brasil_ano.items() if t == tema
-                ),
+                "gold_uf_somado": soma_uf_por_tema.get(tema, 0),
             }
-            for tema in sorted(set(soma_silver_tema) | set(temas))
+            for tema in temas_todos
         },
         "divergencias_linha_total_bronze": div_total_csv,
         "divergencias_bronze_vs_silver": div_bronze_silver,
@@ -428,37 +453,28 @@ def validar_v2_soma_territorial(
 
 
 def validar_v4_chaves_municipios(
-    silver_rows: list[dict[str, str]],
+    resumo_silver: dict[str, object],
     gold_mun_path: Path,
     municipios_ref: dict[str, dict[str, str]],
 ) -> dict[str, object]:
-    # confere se cem por cento dos codigos municipais de seis digitos existem na tabela do ibge
-    chaves_silver: set[tuple[str, str]] = set()
-    muns_silver: set[str] = set()
-    linhas_silver_validas = 0
-
-    for row in silver_rows:
-        mun = row["mun"].strip()
-        uf = row["uf"].strip().upper()
-        chaves_silver.add((mun, uf))
-        muns_silver.add(mun)
-        if mun in municipios_ref and municipios_ref[mun]["uf"] == uf:
-            linhas_silver_validas += 1
+    chaves_silver: set[tuple[str, str]] = resumo_silver["chaves_silver"]
+    muns_silver: set[str] = resumo_silver["muns_silver"]
+    linhas_silver_total: int = int(resumo_silver["linhas_silver_total"])
+    linhas_silver_validas: int = int(resumo_silver["linhas_silver_validas"])
 
     muns_gold: set[str] = set()
     chaves_gold: set[tuple[str, str]] = set()
     linhas_gold_total = 0
     linhas_gold_validas = 0
 
-    with gold_mun_path.open("r", encoding="utf-8-sig", newline="") as f_mun:
-        for row in csv.DictReader(f_mun):
-            linhas_gold_total += 1
-            mun = row["mun"].strip()
-            uf = row["uf"].strip().upper()
-            muns_gold.add(mun)
-            chaves_gold.add((mun, uf))
-            if mun in municipios_ref and municipios_ref[mun]["uf"] == uf:
-                linhas_gold_validas += 1
+    for row in iterar_tabela(gold_mun_path, colunas=["mun", "uf"]):
+        linhas_gold_total += 1
+        mun = str(row["mun"]).strip()
+        uf = str(row["uf"]).strip().upper()
+        muns_gold.add(mun)
+        chaves_gold.add((mun, uf))
+        if mun in municipios_ref and municipios_ref[mun]["uf"] == uf:
+            linhas_gold_validas += 1
 
     todos_muns = muns_silver | muns_gold
     muns_invalidos = sorted(m for m in todos_muns if m not in municipios_ref)
@@ -481,7 +497,7 @@ def validar_v4_chaves_municipios(
     muns_validos = len(todos_muns) - len(muns_invalidos)
     pct_muns_validos = (muns_validos / len(todos_muns) * 100.0) if todos_muns else 0.0
     pct_linhas_silver = (
-        linhas_silver_validas / len(silver_rows) * 100.0 if silver_rows else 0.0
+        linhas_silver_validas / linhas_silver_total * 100.0 if linhas_silver_total else 0.0
     )
     pct_linhas_gold = (
         linhas_gold_validas / linhas_gold_total * 100.0 if linhas_gold_total else 0.0
@@ -503,11 +519,10 @@ def validar_v4_chaves_municipios(
 
 def validar_v5_cobertura(
     registros: dict[str, dict[str, str]],
-    silver_rows: list[dict[str, str]],
+    resumo_silver: dict[str, object],
     total_municipios_ref: int,
     saida_csv_path: Path,
 ) -> dict[str, object]:
-    # calcula cobertura de municipios e competencias com e sem valor por tema
     janela_por_tema: dict[str, list[str]] = {}
     for reg in registros.values():
         tema = reg["tema"]
@@ -515,17 +530,9 @@ def validar_v5_cobertura(
             reg["competencia_inicio"], reg["competencia_fim"]
         )
 
-    comps_com_valor: dict[str, set[str]] = defaultdict(set)
-    muns_com_valor: dict[str, set[str]] = defaultdict(set)
-    celulas_com_valor: dict[str, set[tuple[str, str]]] = defaultdict(set)
-
-    for row in silver_rows:
-        tema = row["tema"]
-        mun = row["mun"].strip()
-        comp = f"{int(row['ano']):04d}-{int(row['mes']):02d}"
-        comps_com_valor[tema].add(comp)
-        muns_com_valor[tema].add(mun)
-        celulas_com_valor[tema].add((mun, comp))
+    comps_com_valor: dict[str, set[str]] = resumo_silver["comps_com_valor"]
+    muns_com_valor: dict[str, set[str]] = resumo_silver["muns_com_valor"]
+    celulas_com_valor: dict[str, set[tuple[str, str]]] = resumo_silver["celulas_com_valor"]
 
     resumo_temas: list[dict[str, object]] = []
     for tema in sorted(set(janela_por_tema) | set(comps_com_valor)):
@@ -620,7 +627,6 @@ def validar_v6_base_externa(
     col_valor: str,
     saida_csv_path: Path,
 ) -> dict[str, object]:
-    # compara gold_sisab_uf_ano com base externa opcional por uf e ano
     if base_externa_path is None:
         return {
             "status": "nao_executado",
@@ -639,18 +645,18 @@ def validar_v6_base_externa(
             "erro": "informe --v6-tema (ex: sifg, sifc) ao usar --base-externa",
         }
 
+    colunas_gold = ler_colunas_tabela(gold_uf_path)
+    if tema_sisab not in colunas_gold:
+        return {
+            "status": "reprovado",
+            "erro": f"tema/indicador '{tema_sisab}' nao existe em {gold_uf_path.name}",
+        }
+
     sisab_uf_ano: dict[tuple[str, int], int | float] = {}
-    with gold_uf_path.open("r", encoding="utf-8-sig", newline="") as f_gold:
-        leitor = csv.DictReader(f_gold)
-        if tema_sisab not in (leitor.fieldnames or []):
-            return {
-                "status": "reprovado",
-                "erro": f"tema '{tema_sisab}' nao existe em {gold_uf_path.name}",
-            }
-        for row in leitor:
-            sisab_uf_ano[(row["uf"].strip().upper(), int(row["ano"]))] = parsear_numero(
-                row[tema_sisab]
-            )
+    for row in iterar_tabela(gold_uf_path, colunas=["uf", "ano", tema_sisab]):
+        sisab_uf_ano[(str(row["uf"]).strip().upper(), int(row["ano"]))] = parsear_numero_estrito(
+            row[tema_sisab]
+        )
 
     ext_uf_ano: dict[tuple[str, int], int | float] = defaultdict(int)
     with base_externa_path.open("r", encoding="utf-8-sig", newline="") as f_ext:
@@ -670,7 +676,7 @@ def validar_v6_base_externa(
             ano_txt = (row[col_ano] or "").strip()
             val_txt = (row[col_valor] or "").strip()
             if uf and ano_txt and val_txt:
-                ext_uf_ano[(uf, int(ano_txt))] += parsear_numero(val_txt)
+                ext_uf_ano[(uf, int(ano_txt))] += parsear_numero_estrito(val_txt)
 
     chaves_comuns = sorted(set(sisab_uf_ano) & set(ext_uf_ano), key=lambda x: (x[1], x[0]))
     razoes_validas: list[float] = []
@@ -700,7 +706,9 @@ def validar_v6_base_externa(
         flag_desvio = ""
         if razao == "":
             flag_desvio = "denominador_zero"
-        elif mediana and mediana > 0 and (float(razao) > 2.5 * mediana or float(razao) < 0.4 * mediana):
+        elif mediana and mediana > 0 and (
+            float(razao) > 2.5 * mediana or float(razao) < 0.4 * mediana
+        ):
             flag_desvio = "razao_fora_faixa_mediana"
         item["alerta_desvio"] = flag_desvio
         if flag_desvio:
@@ -736,12 +744,14 @@ def validar_v6_base_externa(
 
 
 def executar_validacoes(args: argparse.Namespace) -> int:
-    # orquestra as verificacoes v1, v2, v4, v5 e v6 opcional sobre bronze, silver e gold
+    silver_path = getattr(args, "silver", None) or getattr(args, "silver_csv", SILVER_PARQUET_PATH)
+    prefixo = getattr(args, "prefixo_indicador", "") or ""
+
     for caminho, rotulo in [
         (args.registro, "registro_bronze.csv"),
-        (args.silver_csv, "silver_sisab_valor.csv"),
-        (args.gold_mun, "gold_sisab_municipio_ano.csv"),
-        (args.gold_uf, "gold_sisab_uf_ano.csv"),
+        (silver_path, "silver_sisab_valor"),
+        (args.gold_mun, "gold_sisab_municipio_ano"),
+        (args.gold_uf, "gold_sisab_uf_ano"),
     ]:
         if not caminho.exists():
             print(f"[erro] arquivo obrigatorio nao encontrado ({rotulo}): {caminho}")
@@ -759,19 +769,22 @@ def executar_validacoes(args: argparse.Namespace) -> int:
         print(f"[erro] falha ao carregar tabela de municipios do ibge: {exc}")
         return 1
 
-    with args.silver_csv.open("r", encoding="utf-8-sig", newline="") as f_silver:
-        silver_rows = list(csv.DictReader(f_silver))
+    resumo_silver = _resumir_silver_streaming(
+        silver_path=silver_path,
+        municipios_ref=municipios_ref,
+        prefixo_indicador=prefixo,
+    )
 
     v1 = validar_v1_registro_completo(args.bronze_dir, registros)
     v2 = validar_v2_soma_territorial(
-        args.bronze_dir, registros, silver_rows, args.gold_mun, args.gold_uf
+        args.bronze_dir, registros, resumo_silver, args.gold_mun, args.gold_uf
     )
     v3 = {
         "status": "ignorado",
         "motivo": "reproducao cruzada ignorada no escopo automatizado atual",
     }
-    v4 = validar_v4_chaves_municipios(silver_rows, args.gold_mun, municipios_ref)
-    v5 = validar_v5_cobertura(registros, silver_rows, len(municipios_ref), args.saida_cobertura)
+    v4 = validar_v4_chaves_municipios(resumo_silver, args.gold_mun, municipios_ref)
+    v5 = validar_v5_cobertura(registros, resumo_silver, len(municipios_ref), args.saida_cobertura)
     v6 = validar_v6_base_externa(
         gold_uf_path=args.gold_uf,
         base_externa_path=args.base_externa,
@@ -799,100 +812,62 @@ def executar_validacoes(args: argparse.Namespace) -> int:
             "V3_reproducao_cruzada": v3,
             "V4_chave_valida_ibge": v4,
             "V5_cobertura": v5,
-            "V6_comparacao_base_externa": v6,
+            "V6_base_externa": v6,
         },
     }
-
     args.saida_relatorio.parent.mkdir(parents=True, exist_ok=True)
     with args.saida_relatorio.open("w", encoding="utf-8") as arquivo:
         json.dump(relatorio, arquivo, ensure_ascii=False, indent=2)
 
-    print("validacao e4 (silver e gold):")
+    print("validacao e4 (v1, v2, v4, v5, v6):")
     print(
-        f"  V1 registro completo : {v1['status']} "
-        f"({v1['arquivos_vinculados']}/{v1['arquivos_bronze_total']} arquivos | "
+        f"  V1 registro completo  : {v1['status']} "
+        f"({v1['arquivos_vinculados']}/{v1['arquivos_bronze_total']} arquivos, "
         f"{v1['lotes_com_arquivo']}/{v1['lotes_registrados_total']} lotes)"
     )
+    print(f"  V2 soma territorial   : {v2['status']}")
+    print(f"  V3 reproducao cruzada : {v3['status']}")
     print(
-        f"  V2 soma territorial  : {v2['status']} "
-        f"(div_bronze_silver={len(v2['divergencias_bronze_vs_silver'])}, "
-        f"div_mun_uf={len(v2['divergencias_municipios_vs_uf'])}, "
-        f"div_uf_br={len(v2['divergencias_uf_vs_brasil'])})"
+        f"  V4 chave valida ibge  : {v4['status']} "
+        f"({v4['municipios_validos']}/{v4['municipios_unicos_nos_dados']} municipios validos, "
+        f"ref={v4['municipios_referencia_ibge']})"
     )
-    print(f"  V3 reproducao cruzada: {v3['status']}")
-    print(
-        f"  V4 chave valida ibge : {v4['status']} "
-        f"({v4['municipios_validos']}/{v4['municipios_unicos_nos_dados']} municipios = "
-        f"{v4['pct_municipios_validos']:.2f}% | ref_ibge={v4['municipios_referencia_ibge']})"
-    )
-    if v4["excecoes_municipios_inexistentes"]:
-        print(
-            f"     excecoes ibge     : {', '.join(v4['excecoes_municipios_inexistentes'][:15])}"
-        )
-    if v4["excecoes_conflito_uf"]:
-        print(f"     conflitos uf      : {len(v4['excecoes_conflito_uf'])}")
-
-    print("  V5 cobertura por tema:")
+    print(f"  V5 cobertura          : {v5['status']} -> {v5['arquivo_cobertura_csv']}")
+    print(f"  V6 base externa       : {v6['status']}")
+    print()
+    print("resumo v5 (cobertura por tema):")
     for item in v5["por_tema"]:
         print(
-            f"     {item['tema']:<5} | "
-            f"comps={item['competencias_com_valor']:>3}/{item['competencias_janela']} "
-            f"(sem={item['competencias_sem_valor']:>2}) | "
+            f"  {item['tema']:<10} | comps={item['competencias_com_valor']:>3}/{item['competencias_janela']} "
+            f"({item['pct_competencias_com_valor']:>5.1f}%) | "
             f"muns={item['municipios_com_valor']:>4}/{item['municipios_referencia']} "
             f"({item['pct_municipios_com_valor']:>5.1f}%) | "
-            f"celulas_sem_valor={item['celulas_mun_comp_sem_valor']:>7} "
-            f"({item['pct_celulas_sem_valor']:.2f}%)"
+            f"celulas_sem_valor={item['pct_celulas_sem_valor']:>6.2f}%"
         )
 
-    print(f"  V6 base externa      : {v6['status']}")
-    if v6["status"] == "informado":
-        print(
-            f"     pares={v6['pares_uf_ano_comparados']} | "
-            f"mediana_razao={v6['mediana_razao']} | "
-            f"desvios={v6['qtd_desvios_sinalizados']}"
-        )
-
-    print(f"\ncobertura v5 salva em: {formatar_caminho(args.saida_cobertura, BASE_DIR)}")
-    print(f"relatorio salvo em   : {formatar_caminho(args.saida_relatorio, BASE_DIR)}")
-    print(f"status e4: {relatorio['status']}")
+    print(f"\nrelatorio salvo em: {formatar_caminho(args.saida_relatorio, BASE_DIR)}")
+    print(f"status e4: {'aprovado' if obrigatorias_ok else 'reprovado'}")
     return 0 if obrigatorias_ok else 1
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="etapa e4: executa validacoes v1, v2, v4, v5 e v6 opcional sobre bronze, silver e gold."
+        description="etapa e4: executa validacoes v1, v2, v4, v5 e v6 opcional."
     )
     parser.add_argument("--bronze-dir", type=Path, default=BRONZE_DIR)
     parser.add_argument("--registro", type=Path, default=REGISTRO_PATH)
-    parser.add_argument("--silver-csv", type=Path, default=SILVER_CSV_PATH)
-    parser.add_argument("--gold-mun", type=Path, default=GOLD_MUN_CSV_PATH)
-    parser.add_argument("--gold-uf", type=Path, default=GOLD_UF_CSV_PATH)
+    parser.add_argument("--silver", type=Path, default=SILVER_PARQUET_PATH)
+    parser.add_argument("--gold-mun", type=Path, default=GOLD_MUN_PARQUET_PATH)
+    parser.add_argument("--gold-uf", type=Path, default=GOLD_UF_PARQUET_PATH)
+    parser.add_argument("--prefixo-indicador", type=str, default="")
     parser.add_argument("--municipios-ref", type=Path, default=MUNICIPIOS_REF_PATH)
     parser.add_argument("--saida-relatorio", type=Path, default=RELATORIO_E4_PATH)
     parser.add_argument("--saida-cobertura", type=Path, default=COBERTURA_V5_CSV_PATH)
     parser.add_argument("--saida-v6", type=Path, default=COMPARACAO_V6_CSV_PATH)
-    parser.add_argument(
-        "--baixar-municipios",
-        action="store_true",
-        help="baixa ou atualiza referencias/municipios_ibge.csv a partir da api oficial do ibge",
-    )
-    parser.add_argument(
-        "--sem-download-ibge",
-        action="store_true",
-        help="impede download automatico da tabela do ibge se o arquivo local nao existir",
-    )
-    parser.add_argument(
-        "--base-externa",
-        type=Path,
-        default=None,
-        help="caminho opcional de csv externo (sinan ou sinasc) para executar a validacao v6",
-    )
-    parser.add_argument(
-        "--v6-tema",
-        type=str,
-        default=None,
-        help="coluna de tema na gold_sisab_uf_ano usada na comparacao v6 (ex: sifg)",
-    )
+    parser.add_argument("--baixar-municipios", action="store_true")
+    parser.add_argument("--sem-download-ibge", action="store_true")
+    parser.add_argument("--base-externa", type=Path, default=None)
+    parser.add_argument("--v6-tema", type=str, default=None)
     parser.add_argument("--v6-col-uf", type=str, default="uf")
     parser.add_argument("--v6-col-ano", type=str, default="ano")
     parser.add_argument("--v6-col-valor", type=str, default="valor")
@@ -900,8 +875,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    args = parse_args()
-    return executar_validacoes(args)
+    return executar_validacoes(parse_args())
 
 
 if __name__ == "__main__":

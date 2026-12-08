@@ -12,16 +12,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from etl.comum import PADRAO_ARQUIVO_LOTE, PADRAO_ID_SUFIXO, info_do_nome
+
 BRONZE_DIR = BASE_DIR / "data" / "bronze"
 REGISTRO_PATH = BASE_DIR / "registro" / "registro_bronze.csv"
 CHECKPOINT_PATH = BASE_DIR / "data" / "checkpoint.db"
 MANIFESTO_CSV_PATH = BASE_DIR / "registro" / "manifesto_bronze.csv"
 RELATORIO_JSON_PATH = BASE_DIR / "registro" / "relatorio_e1_bronze.json"
-
-PADRAO_ARQUIVO_LOTE = re.compile(
-    r"^SISAB_(?P<tema>[a-z0-9_-]+)_(?P<competencia>\d{6})_(?P<id_consulta>[LJ]\d{4})\.csv$"
-)
-PADRAO_ID_SUFIXO = re.compile(r"_(?P<id_consulta>[LJ]\d{4})\.csv$")
 
 COLUNAS_OBRIGATORIAS_REGISTRO = [
     "id_consulta",
@@ -295,7 +295,15 @@ def conferir_bronze(
                     f"competencia {competencia_fmt} fora da janela [{comp_ini}, {comp_fim}]: {caminho_rel}"
                 )
         else:
-            # aceita arquivos de consulta unica (ex. coleta manual) desde que o id bata com o registro
+            # aceita arquivos de consulta unica (ex. coleta manual no padrao longo)
+            try:
+                tema_arquivo, _ = info_do_nome(nome)
+                if tema_arquivo != tema_reg:
+                    erros.append(
+                        f"tema divergente no nome do arquivo ({tema_arquivo} != {tema_reg}): {caminho_rel}"
+                    )
+            except ValueError:
+                pass
             competencia_fmt = f"{comp_ini}..{comp_fim}"
 
         inspecao = inspecionar_csv_bronze(caminho)

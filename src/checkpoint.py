@@ -132,8 +132,12 @@ class CheckpointStore:
                 (modulo, competencia, mensagem[:500], self._agora_iso()),
             )
 
-    def obter_ou_criar_lote(self, modulo: str) -> str:
-        # reaproveita o codigo Jnnnn ja aberto para o modulo, ou cria o proximo da sequencia global
+    def obter_ou_criar_lote(self, modulo: str, prefixo: str = "J") -> str:
+        # reaproveita o codigo de lote ja aberto para o modulo, ou cria o proximo da sequencia do prefixo
+        prefixo_norm = prefixo.strip().upper()
+        if len(prefixo_norm) != 1 or not prefixo_norm.isalpha():
+            raise ValueError(f"prefixo de lote invalido: {prefixo!r} (use uma letra A-Z)")
+
         with self._conectar() as conn:
             conn.execute(
                 """
@@ -152,17 +156,23 @@ class CheckpointStore:
             if existente:
                 return existente["codigo_j"]
 
-            ultimo = conn.execute(
-                "SELECT seq FROM lotes_consulta ORDER BY seq DESC LIMIT 1"
-            ).fetchone()
-            prox_seq = (ultimo["seq"] + 1) if ultimo else 1
-            codigo_j = f"J{prox_seq:04d}"
+            rows = conn.execute(
+                "SELECT codigo_j FROM lotes_consulta WHERE codigo_j LIKE ?",
+                (f"{prefixo_norm}%",),
+            ).fetchall()
+            maior_num = 0
+            for row in rows:
+                sufixo = str(row["codigo_j"])[1:]
+                if sufixo.isdigit():
+                    maior_num = max(maior_num, int(sufixo))
+
+            codigo_lote = f"{prefixo_norm}{maior_num + 1:04d}"
 
             conn.execute(
                 "INSERT INTO lotes_consulta (codigo_j, modulo, criado_em) VALUES (?, ?, ?)",
-                (codigo_j, modulo, self._agora_iso()),
+                (codigo_lote, modulo, self._agora_iso()),
             )
-            return codigo_j
+            return codigo_lote
 
     def resumo(self, modulo: str | None = None) -> list[dict]:
         query = """

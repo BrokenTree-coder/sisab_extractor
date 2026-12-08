@@ -1,6 +1,6 @@
 # Extrator e Pipeline ETL do SISAB (Produção em Saúde)
 
-Coletor automatizado em Python + Playwright e pipeline ETL (`E1`–`E5`) para extração, padronização, agregação, validação e relato da série histórica de atendimentos individuais por município no portal **SISAB (Sistema de Informação em Saúde para a Atenção Básica)**, do Ministério da Saúde, alinhado à arquitetura do projeto **Rede SOFIA (`pipeline_sofia/sisab/`)**.
+Coletor automatizado em Python + Playwright com **arquitetura modular por estratégia de extração** e pipeline ETL (`E1`–`E5`, em **Parquet** como formato principal) para extração, padronização, agregação, validação e relato da série histórica de atendimentos individuais por município no portal **SISAB (Sistema de Informação em Saúde para a Atenção Básica)**, do Ministério da Saúde, alinhado à arquitetura do projeto **Rede SOFIA (`pipeline_sofia/sisab/`)**.
 
 ---
 
@@ -8,12 +8,12 @@ Coletor automatizado em Python + Playwright e pipeline ETL (`E1`–`E5`) para ex
 
 O portal do SISAB disponibiliza dados públicos e agregados de produção da Atenção Primária à Saúde (`RelSauProducao.xhtml`). Apesar de ricos para análises epidemiológicas, extrair e tratar séries históricas longas manualmente pela interface web traz gargalos operacionais recorrentes:
 
-- **Volume repetitivo:** uma janela de abril/2013 a outubro/2026 soma **163 competências mensais por agravo**. Para 6 módulos epidemiológicos distintos, são **978 consultas individuais**.
+- **Volume repetitivo:** uma janela de abril/2013 a outubro/2026 soma **163 competências mensais por módulo**. Para 6 módulos por CID + 1 módulo de Condição Avaliada, são mais de **1.100 consultas individuais**.
 - **Nome de arquivo sempre igual:** toda exportação do portal baixa o arquivo com o mesmo nome genérico (`RelatorioSaudeProducao.csv`), exigindo renomeação imediata para evitar sobrescrita e perda de rastreabilidade.
-- **Limites técnicos da aplicação JSF/JBoss:** a página do relatório possui ~6 MB de HTML (carregando municípios e tabelas CID/CIAP no DOM) e impõe um limite interno de servidor (`maxParameterCount = 512`). Consultar filtrando múltiplos municípios por UF estoura esse limite em estados grandes; aqui o coletor contorna o problema usando **`Unidade Geográfica = Brasil`** com **`Linha = Município`** e **`Coluna = CID`**, reduzindo a requisição para cerca de ~42 parâmetros.
-- **Filtros secundários abertos:** os filtros opcionais da tela (`Tipo de Equipe`, `Categoria do Profissional`, `Sexo`, `Local de Atendimento` e `Tipo de Atendimento`) permanecem sem marcação (`Nada selecionado`), e `Faixa Etária` permanece em `Ignorar`. No SISAB, isso evita restrições adicionais (retornando a totalidade dos registros daquele CID na competência) e impede o aumento desnecessário de parâmetros no `POST`.
+- **Limites técnicos da aplicação JSF/JBoss:** a página do relatório possui ~6 MB de HTML (carregando municípios e tabelas CID/CIAP no DOM) e impõe um limite interno de servidor (`maxParameterCount = 512`). Consultar filtrando múltiplos municípios por UF estoura esse limite em estados grandes; aqui o coletor contorna o problema usando **`Unidade Geográfica = Brasil`** com **`Linha = Município`** e a **`Coluna`** definida pela estratégia do módulo (`CID` ou `Probl/ Condição Avaliada`).
+- **Filtros secundários abertos:** os filtros opcionais da tela (`Tipo de Equipe`, `Categoria do Profissional`, `Sexo`, `Local de Atendimento` e `Tipo de Atendimento`) permanecem sem marcação (`Nada selecionado`), e `Faixa Etária` permanece em `Ignorar`.
 - **Meses sem registros silenciosos:** quando uma competência não tem casos registrados, o SISAB não baixa um CSV vazio — ele retorna **HTTP `204` (`No Content`)** e recarrega o formulário sem disparar download.
-- **Cabeçalhos, totais e rodapés nos CSVs brutos:** cada exportação inclui blocos de título/filtros no topo, `;` excedente ao final das linhas e rodapés oficiais (`Fonte:` e `Dado gerado em:`), que precisam ser removidos exclusivamente por script para preservar a camada bruta intocada.
+- **Cabeçalhos, totais e rodapés nos CSVs brutos:** cada exportação inclui blocos de título/filtros no topo, `;` excedente ao final das linhas e rodapés oficiais (`Fonte:` e `Dado gerado em:`), que são removidos exclusivamente por script para preservar a camada bruta intocada.
 
 ### Automação controlada ("até certo ponto")
 
@@ -21,7 +21,7 @@ O objetivo deste projeto não é fazer *scraping* agressivo nem sobrecarregar a 
 
 - **1 único worker sequencial** reaproveitando a sessão do navegador, com pausas aleatórias (*jitter* de `2,5s` a `5,0s`) entre consultas para manter um ritmo próximo ao humano.
 - **Resiliência de rede:** renovação preventiva de sessão JSF (a cada 40 consultas), *backoff* exponencial (`15s` → `45s` → `120s`) com novo contexto limpo (`JSESSIONID`) em caso de falha e **disjuntor (*circuit breaker*)** que interrompe a execução após 3 competências seguidas com erro.
-- **Camada bronze imutável e rastreável por lote:** cada CSV é auditado antes de ser salvo em `data/bronze/`, preservando cabeçalho de filtros e rodapé oficial sob uma convenção com identificador sequencial de lote (`J<NNNN>`), alimentando diretamente as etapas `E1` a `E5` do pipeline ETL.
+- **Camada bronze imutável e rastreável por lote:** cada CSV é auditado antes de ser salvo em `data/bronze/`, preservando cabeçalho de filtros e rodapé oficial sob uma convenção com identificador sequencial de lote por autor (`J<NNNN>`, `L<NNNN>`, ...), alimentando diretamente as etapas `E1` a `E5` do pipeline ETL.
 
 ---
 
@@ -31,123 +31,88 @@ O objetivo deste projeto não é fazer *scraping* agressivo nem sobrecarregar a 
 sisab_extractor/
 ├── .gitignore
 ├── README.md
-├── main.py                              # cli do extrator automatizado (playwright)
+├── main.py                                  # cli do extrator automatizado (playwright)
 ├── config/
-│   └── catalogo_morbidades.json         # catalogo declarativo (url, eixos, periodo e cids)
+│   └── catalogos/                           # um json declarativo por frente/tipo de extracao
+│       ├── morbidades_cid.json              # 6 modulos por CID (lotes Jxxxx)
+│       └── condicoes_avaliadas.json         # modulo Problema/Condicao Avaliada (lotes Lxxxx)
 ├── src/
 │   ├── __init__.py
-│   ├── auditor.py                       # valida cabecalho, competencia, cids e rodape dos csvs brutos
-│   ├── checkpoint.py                    # banco sqlite com estado atomico, lotes Jnnnn e retomada
-│   └── scraper.py                       # motor playwright com reuso de sessao, deteccao 204 e protecoes
+│   ├── scraper.py                           # motor playwright compartilhado (sessao JSF, 204, retry, backoff)
+│   ├── auditor.py                           # auditoria comum de CSVs + delegacao a estrategia do modulo
+│   ├── checkpoint.py                        # sqlite WAL com retomada e prefixo de lote configuravel (J, L, ...)
+│   └── extratores/                          # estrategias isoladas (1 arquivo por tipo de extracao!)
+│       ├── __init__.py                      # registro EXTRATORES e carregador de catalogos
+│       ├── base.py                          # contrato ExtratorBase (filtros, sessao e auditoria)
+│       ├── cid.py                           # estrategia para modal CIAP/CID
+│       └── condicao.py                      # estrategia para Problema/Condicao Avaliada (#condicaoAvaliada)
 ├── etl/
 │   ├── __init__.py
-│   ├── e1_conferir_bronze.py            # E1: arquivo x registro, integridade e sha-256
-│   ├── e2_padronizar.py                 # E2: remove cabecalho/rodape e gera silver_sisab_valor (longo)
-│   ├── e3_agregar.py                    # E3: gera gold_sisab_municipio_ano e gold_sisab_uf_ano (largo)
-│   ├── e4_validar.py                    # E4: validacoes V1, V2, V4 (ibge), V5 e V6 (opcional)
-│   ├── e5_relatar.py                    # E5: manifesto json da execucao e mapa de cobertura
-│   └── rodar_etl.py                     # orquestrador unico das etapas E1 a E5
+│   ├── comum.py                             # utilitarios compartilhados (leitura streaming Parquet/CSV, slugs, regex)
+│   ├── e1_conferir_bronze.py                # E1: arquivo x registro, integridade e sha-256
+│   ├── e2_padronizar.py                     # E2: bronze -> silver_sisab_valor.parquet (streaming zstd, Q1..Q3)
+│   ├── e3_agregar.py                        # E3: silver -> gold_sisab_municipio_ano.parquet e gold_sisab_uf_ano.parquet
+│   ├── e4_validar.py                        # E4: validacoes V1, V2, V4 (ibge), V5 e V6 (opcional)
+│   ├── e5_relatar.py                        # E5: manifesto json da execucao e mapa de cobertura
+│   └── rodar_etl.py                         # orquestrador unico das etapas E1 a E5
 ├── data/
-│   ├── checkpoint.db                    # estado local do coletor (ignorado no git)
-│   ├── bronze/                          # csvs brutos validados e imutaveis, separados por tema
-│   │   ├── sifg/                        # SISAB_sifg_<AAAAMM>_J0001.csv
-│   │   ├── hepa/                        # SISAB_hepa_<AAAAMM>_J0002.csv
-│   │   ├── src/                         # SISAB_src_<AAAAMM>_J0003.csv
-│   │   ├── tetn/                        # SISAB_tetn_<AAAAMM>_J0004.csv
-│   │   ├── toxc/                        # SISAB_toxc_<AAAAMM>_J0005.csv
-│   │   └── sifc/                        # SISAB_sifc_<AAAAMM>_J0006.csv
+│   ├── checkpoint.db                        # estado local do coletor (ignorado no git)
+│   ├── bronze/                              # csvs brutos validados e imutaveis, separados por tema
+│   │   ├── sifg/                            # SISAB_sifg_<AAAAMM>_J0001.csv
+│   │   ├── hepa/                            # SISAB_hepa_<AAAAMM>_J0002.csv
+│   │   ├── src/                             # SISAB_src_<AAAAMM>_J0003.csv
+│   │   ├── tetn/                            # SISAB_tetn_<AAAAMM>_J0004.csv
+│   │   ├── toxc/                            # SISAB_toxc_<AAAAMM>_J0005.csv
+│   │   ├── sifc/                            # SISAB_sifc_<AAAAMM>_J0006.csv
+│   │   └── condicao/                        # SISAB_condicao_<AAAAMM>_L0001.csv (quando extraido)
 │   ├── silver/
-│   │   ├── silver_sisab_valor.csv       # tabela longa padronizada (mun, uf, ano, mes, quadrimestre, medida, valor)
-│   │   └── relatorio_e2_silver.json     # resumo da padronizacao E2
+│   │   ├── silver_sisab_valor.parquet       # tabela longa padronizada (zstd, esquema tipado)
+│   │   └── relatorio_e2_silver.json         # resumo e sha-256 da padronizacao E2
 │   └── gold/
-│       ├── gold_sisab_municipio_ano.csv # painel anual municipal (um indicador por coluna)
-│       ├── gold_sisab_uf_ano.csv        # painel anual estadual (um indicador por coluna)
-│       ├── cobertura_v5_por_tema.csv    # cobertura de competencias, municipios e celulas (V5)
-│       ├── mapa_cobertura_uf_ano.csv    # mapa detalhado tema x uf x ano (E5)
-│       ├── mapa_cobertura_sisab.md      # resumo visual da cobertura temporal e territorial (E5)
-│       ├── relatorio_e3_gold.json       # resumo e hashes da agregacao E3
-│       ├── relatorio_e4_validacao.json  # resultado estruturado das validacoes E4
+│       ├── gold_sisab_municipio_ano.parquet # painel anual municipal (um indicador por coluna)
+│       ├── gold_sisab_uf_ano.parquet        # painel anual estadual (um indicador por coluna)
+│       ├── cobertura_v5_por_tema.csv        # cobertura de competencias, municipios e celulas (V5)
+│       ├── mapa_cobertura_uf_ano.csv        # mapa detalhado tema x uf x ano (E5)
+│       ├── mapa_cobertura_sisab.md          # resumo visual da cobertura temporal e territorial (E5)
+│       ├── relatorio_e3_gold.json           # resumo e hashes da agregacao E3
+│       ├── relatorio_e4_validacao.json      # resultado estruturado das validacoes E4
 │       └── manifestos/
 │           └── manifesto_YYYYMMDD_HHMMSS.json # manifesto padrao pipeline_sofia (E5)
 ├── registro/
-│   ├── registro_bronze.csv              # registro consolidado por lote (J0001..J0006)
-│   ├── manifesto_bronze.csv             # inventario por arquivo com sha-256 e contagem de linhas (E1)
-│   └── relatorio_e1_bronze.json         # relatorio de conciliacao da etapa E1
+│   ├── registro_bronze.csv                  # registro consolidado por lote (J0001..J0006, L0001..)
+│   ├── manifesto_bronze.csv                 # inventario por arquivo com sha-256 e contagem de linhas (E1)
+│   └── relatorio_e1_bronze.json             # relatorio de conciliacao da etapa E1
 ├── referencias/
-│   └── municipios_ibge.csv              # tabela oficial de 5.571 municipios (API Localidades IBGE)
-├── docs/                                # inventario de relatorios e documentacao complementar
-├── analises/                            # scripts e notebooks exploratorios
-└── tests/                               # testes automatizados
+│   └── municipios_ibge.csv                  # tabela oficial de 5.571 municipios (API Localidades IBGE)
+├── docs/
+│   └── diagnostico_condicao.png             # captura de tela do formulario SISAB (Condicao Avaliada)
+├── analises/
+│   └── grafico_morbidade_regiao.py          # graficos de morbidade por regiao (le gold em Parquet)
+└── tests/
+    ├── conftest.py
+    ├── test_e2_padronizar.py                # testes da E2 (CID, Condicao, milhar, erros, Parquet/CSV)
+    ├── test_extratores_e_auditor.py         # testes de catalogos, estrategias, auditor e prefixos de lote
+    └── test_pipeline_cid_e_condicao.py      # teste de integracao E1..E5 misturando CID + Condicao
 ```
 
 ### Convenção de nomenclatura dos arquivos
 
 - **Camada bronze (extrato mensal individual em `data/bronze/<tema>/`):**
-  `SISAB_<tema>_<AAAAMM>_<JNNNN>.csv`
-  Exemplo: `data/bronze/sifg/SISAB_sifg_201405_J0001.csv`
-- **Identificador de lote (`J<NNNN>` / `L<NNNN>`):** sequência global (`J0001`, `J0002`, ...) atribuída uma única vez por módulo na tabela `lotes_consulta` do SQLite. Como o prefixo (`J`/`L`) já identifica a autoria de cada consulta/lote, não há subpasta de pessoa dentro de `data/bronze/`.
-- **Referência do lote consolidado (`registro/registro_bronze.csv`):** mantém uma linha por lote (`J0001` a `J0006`) com o identificador de série `SISAB_<tema>_<AAAAMM_INICIAL>_<AAAAMM_FINAL>_<JNNNN>.csv`. O cálculo de `sha256` individual por CSV e do `sha256_lote` determinístico é gerado automaticamente em `registro/manifesto_bronze.csv` e `registro/relatorio_e1_bronze.json` pela etapa `E1`.
-
-### Responsabilidade de cada componente
-
-- **`config/catalogo_morbidades.json`** — Concentra 100% da regra epidemiológica (módulos, códigos CID/CIAP e janela temporal). O extrator não tem nenhuma doença fixa (*hardcoded*).
-- **`main.py` e `src/` (`scraper.py`, `auditor.py`, `checkpoint.py`)** — Camada de coleta automatizada via Playwright com auditoria imediata em `latin-1` (competência exclusiva, códigos CID/CIAP exatos e rodapé `Fonte:`) e persistência atômica no `data/checkpoint.db` (SQLite em modo `WAL`).
-- **`etl/` (`e1` a `e5` + `rodar_etl.py`)** — Camada analítica e de governança desacoplada do coletor (capaz de ler tanto lotes automatizados `J` quanto eventuais coletas manuais `L` na `bronze`), escrita apenas com a biblioteca padrão do Python (com suporte opcional a `pandas`/`pyarrow` para exportação `.parquet`).
+  `SISAB_<tema>_<AAAAMM>_<PREFIXO><NNNN>.csv`
+  Exemplos: `SISAB_sifg_201405_J0001.csv` (lote do Jean), `SISAB_condicao_202405_L0001.csv` (lote da Letícia).
+- **Convenção longa de coleta manual (também aceita pelo ETL):**
+  `SISAB_<relatorio>_<tema>_<nivel>_<recorte>_<ini>_<fim>_<PREFIXO><NNNN>.csv`
+- **Identificador de lote (`[A-Z]\d{4}`):** cada autor/catálogo define seu `prefixo_lote` (`J`, `L`, ...) com numeração sequencial independente na tabela `lotes_consulta` do SQLite, evitando colisão de códigos entre integrantes da equipe.
 
 ---
 
-## 3. Configuração do `config/catalogo_morbidades.json` (Obrigatório)
+## 3. Catálogos e Arquitetura Modular de Extratores (`src/extratores/`)
 
-**O coletor só consegue extrair uma doença se ela estiver explicitamente mapeada neste arquivo.** Todo o comportamento do *scraper* (quais checkboxes marcar no modal do SISAB) e do *auditor* (quais códigos exigir no cabeçalho do CSV baixado) é guiado diretamente pelo JSON.
+O motor Playwright (`src/scraper.py`) concentra toda a infraestrutura compartilhada (sessão JSF, detecção de HTTP `204`, seleção flexível ignorando acentos/espaços, retry, backoff, disjuntor e checkpoint). Já o comportamento específico de cada tipo de relatório do SISAB fica isolado em um arquivo próprio dentro de `src/extratores/`.
 
-### Anatomia do arquivo
+### Catálogos incluídos em `config/catalogos/`
 
-```json
-{
-  "portal": {
-    "url": "[https://sisab.saude.gov.br/paginas/acessoRestrito/relatorio/federal/saude/RelSauProducao.xhtml](https://sisab.saude.gov.br/paginas/acessoRestrito/relatorio/federal/saude/RelSauProducao.xhtml)",
-    "linha": "MUN.CO_MUNICIPIO_IBGE",
-    "coluna": "CID",
-    "unidade_geografica": "brasil"
-  },
-  "periodo": {
-    "inicio": "2013-04",
-    "fim": "2026-10"
-  },
-  "modulos": {
-    "sifg": {
-      "nome": "Sifilis em Gestante",
-      "codigos": [
-        { "sistema": "CID", "codigo": "O981" }
-      ]
-    },
-    "sifc": {
-      "nome": "Sifilis Congenita",
-      "codigos": [
-        { "sistema": "CID", "codigo": "A50" },
-        { "sistema": "CID", "codigo": "A500" },
-        { "sistema": "CID", "codigo": "A501" },
-        { "sistema": "CID", "codigo": "A502" },
-        { "sistema": "CID", "codigo": "A503" },
-        { "sistema": "CID", "codigo": "A504" },
-        { "sistema": "CID", "codigo": "A505" },
-        { "sistema": "CID", "codigo": "A506" },
-        { "sistema": "CID", "codigo": "A507" },
-        { "sistema": "CID", "codigo": "A509" }
-      ]
-    }
-  }
-}
-```
-
-### Regras para adicionar ou editar uma morbidade
-
-1. **Chave do módulo (ex.: `"sifg"`):** vira o argumento aceito em `--modulo`, o nome da subpasta em `data/bronze/<modulo>/` e o identificador nos CSVs gerados (`SISAB_<modulo>_<AAAAMM>_<JNNNN>.csv`). Use nomes curtos, sem espaços ou acentos.
-2. **Lista `"codigos"`:** cada entrada precisa informar obrigatoriamente `"sistema"` (`"CID"` ou `"CIAP"`) e `"codigo"` sem pontos (ex.: `O981`, `A500`, `P371`).
-3. **Subcategorias em árvore:** no SISAB, marcar um código pai (como `A50`) **não** marca automaticamente seus filhos (`A500`–`A509`). Todos os subcódigos devem ser listados individualmente.
-4. **Janela `"periodo"`:** formato ordenável `AAAA-MM` (convertido internamente para `MMM/AAAA` no portal).
-
-### Módulos mapeados no catálogo padrão
+#### A. Morbidades por CID (`config/catalogos/morbidades_cid.json` — `tipo: "cid"`, prefixo `J`)
 
 | Módulo | Agravo | Códigos mapeados |
 | :--- | :--- | :--- |
@@ -158,37 +123,67 @@ sisab_extractor/
 | `tetn` | Tétano Neonatal | `CID: A33` |
 | `toxc` | Toxoplasmose Congênita | `CID: P371` |
 
+> **Atenção (árvore CID no SISAB):** marcar um código pai (como `A50`) **não** marca automaticamente seus filhos (`A500`–`A509`). Todos os subcódigos devem ser listados individualmente.
+
+#### B. Problema/Condição Avaliada (`config/catalogos/condicoes_avaliadas.json` — `tipo: "condicao"`, prefixo `L`)
+
+Contribuição da Letícia para extração das 22 condições avaliadas na Atenção Básica (pré-natal, puerpério, saúde sexual e reprodutiva, rastreamentos, hipertensão, diabetes, puericultura etc.) em um único CSV por competência:
+
+```json
+"condicao": {
+  "nome": "Problema/Condicao Avaliada - todas as condicoes",
+  "tipo": "condicao",
+  "coluna": "Probl/ Condição Avaliada",
+  "condicoes": [],
+  "codigos": []
+}
+```
+
+- **Sem modal CIAP/CID:** marca as opções diretamente no filtro `#condicaoAvaliada` (o portal retorna HTTP `204` se nenhuma condição for marcada).
+- **`"condicoes"`:** lista de códigos `ABP0xx` (ex.: `"ABP001"` = Pré-natal, `"ABP002"` = Puerpério, `"ABP003"` = Saúde sexual e reprodutiva). Lista vazia `[]` marca todas as 22 condições.
+- **Auditoria dedicada (`src/extratores/condicao.py`):** exige que **não** haja filtro CID aplicado e valida presença de colunas de condição, IBGE e rodapé completo (`Fonte:` e `Dado gerado em:`).
+- Veja a referência visual da tela em `docs/diagnostico_condicao.png`.
+
+### Como adicionar uma nova extração do SISAB (sem mexer nas existentes)
+
+1. **Se for uma nova doença por CID/CIAP:** basta adicionar uma nova entrada em `config/catalogos/morbidades_cid.json` (ou criar um novo JSON em `config/catalogos/` com `"tipo": "cid"`). Nenhum código Python precisa mudar.
+2. **Se for um novo tipo de filtro/relatório do portal** (ex.: *Conduta*, *Aleitamento Materno*, *Vacinação*):
+   - Crie um arquivo novo em `src/extratores/<novo_tipo>.py` herdando de `ExtratorBase` (`aplicar_filtros`, `sessao_preservada`, `auditar_especifico`).
+   - Registre a classe no dicionário `EXTRATORES` em `src/extratores/__init__.py`.
+   - Crie um catálogo JSON dedicado em `config/catalogos/<novo_catalogo>.json` com o `prefixo_lote` de quem está coletando.
+   - Os extratores `cid.py` e `condicao.py` permanecem intactos.
+
 ---
 
 ## 4. Pipeline ETL (`E1` a `E5`) e Validações (`V1` a `V6`)
 
-O pipeline segue o desenho padrão do `pipeline_sofia`:
+O pipeline segue o desenho padrão do `pipeline_sofia`, usando **Apache Parquet (compressão `zstd`) como formato principal** nas camadas `silver` e `gold` (com flag `--csv` opcional quando for necessário exportar cópias em CSV).
 
 | Etapa | Script | Entrada | Saída Principal | O que faz |
 | :---: | :--- | :--- | :--- | :--- |
-| **E1** | `etl/e1_conferir_bronze.py` | `data/bronze/` + `registro/registro_bronze.csv` (+ `checkpoint.db` opcional) | `registro/manifesto_bronze.csv`, `registro/relatorio_e1_bronze.json` | Confere 100% de correspondência arquivo × registro, valida cabeçalho/rodapé dos CSVs e calcula `sha256` por arquivo e `sha256_lote`. |
-| **E2** | `etl/e2_padronizar.py` | `data/bronze/` + `registro/registro_bronze.csv` | `data/silver/silver_sisab_valor.csv`, `data/silver/relatorio_e2_silver.json` | Remove título, filtros, linhas `Total` e rodapé por script; normaliza `mun` (IBGE 6 dígitos), `uf`, `ano`, `mes`, `quadrimestre` (`Q1`–`Q3`) e despivota colunas de CID para o formato longo (`medida`, `valor`), omitindo células zeradas/vazias por padrão. |
-| **E3** | `etl/e3_agregar.py` | `data/silver/silver_sisab_valor.csv` | `data/gold/gold_sisab_municipio_ano.csv`, `data/gold/gold_sisab_uf_ano.csv`, `data/gold/relatorio_e3_gold.json` | Agrega a `silver` em painéis anuais largos com **um indicador por coluna** (`hepa, sifc, sifg, src, tetn, toxc`), mantendo mês e quadrimestre na `silver`, e valida conservação exata das somas (`silver == gold_mun == gold_uf`). |
-| **E4** | `etl/e4_validar.py` | `bronze`, `silver`, `gold` + `referencias/municipios_ibge.csv` | `data/gold/relatorio_e4_validacao.json`, `data/gold/cobertura_v5_por_tema.csv` | Executa as validações `V1`, `V2`, `V4`, `V5` e `V6` (opcional). Na primeira execução, baixa automaticamente os 5.571 municípios oficiais da API de Localidades do IBGE em `referencias/municipios_ibge.csv`. |
-| **E5** | `etl/e5_relatar.py` | Relatórios `E1`–`E4`, `bronze`, `silver`, `gold` | `data/gold/manifestos/manifesto_YYYYMMDD_HHMMSS.json`, `data/gold/mapa_cobertura_uf_ano.csv`, `data/gold/mapa_cobertura_sisab.md` | Reaproveita a estrutura de `pipeline_sofia/d1_novo/manifesto.py` (commit Git, versões do ambiente, resumo das entradas, resultados e falhas) e gera os mapas de cobertura temporal e territorial. |
+| **E1** | `etl/e1_conferir_bronze.py` | `data/bronze/` + `registro/registro_bronze.csv` (+ `checkpoint.db` opcional) | `registro/manifesto_bronze.csv`, `registro/relatorio_e1_bronze.json` | Confere 100% de correspondência arquivo × registro (lotes `[A-Z]\d{4}`), valida cabeçalho/rodapé e calcula `sha256` por arquivo e `sha256_lote`. |
+| **E2** | `etl/e2_padronizar.py` | `data/bronze/` + `registro/registro_bronze.csv` | `data/silver/silver_sisab_valor.parquet`, `data/silver/relatorio_e2_silver.json` | Grava `silver` em streaming (`pyarrow.ParquetWriter`, `zstd`). Exige exatamente 1 competência por CSV, rodapé `Dado gerado em:` e contagem exata de campos por linha; trata ponto de milhar, preserva `quadrimestre` em `Q1`/`Q2`/`Q3` e diferencia `tipo_coluna` (`cid` vs `condicao`). |
+| **E3** | `etl/e3_agregar.py` | `data/silver/silver_sisab_valor.parquet` | `data/gold/gold_sisab_municipio_ano.parquet`, `data/gold/gold_sisab_uf_ano.parquet`, `data/gold/relatorio_e3_gold.json` | Agrega a `silver` em painéis anuais largos e valida conservação exata das somas (`silver == gold_mun == gold_uf`). Módulos `cid` agregam subcódigos no `tema` (ex.: `sifc`); módulos `condicao` abrem uma coluna por condição (`condicao_pre_natal`, `condicao_puerperio_ate_42_dias`, ...). |
+| **E4** | `etl/e4_validar.py` | `bronze`, `silver`, `gold` + `referencias/municipios_ibge.csv` | `data/gold/relatorio_e4_validacao.json`, `data/gold/cobertura_v5_por_tema.csv` | Executa `V1`, `V2`, `V4`, `V5` e `V6` (opcional) lendo a `silver` em streaming colunar. Na primeira execução, baixa os 5.571 municípios oficiais do IBGE se ausentes. |
+| **E5** | `etl/e5_relatar.py` | Relatórios `E1`–`E4`, `bronze`, `silver`, `gold` | `data/gold/manifestos/manifesto_YYYYMMDD_HHMMSS.json`, `data/gold/mapa_cobertura_uf_ano.csv`, `data/gold/mapa_cobertura_sisab.md` | Gera manifesto consolidado (commit Git, versões do ambiente, hashes `sha256`, resultados e falhas) e os mapas de cobertura temporal e territorial. |
 
-### Esquema das camadas padronizadas
+### Esquema das camadas padronizadas (Parquet)
 
-- **Silver (`data/silver/silver_sisab_valor.csv` — formato longo):**
-  `id_consulta, relatorio, tema, filtros, nivel, mun, uf, ano, mes, quadrimestre, medida, valor`
-- **Gold municipal (`data/gold/gold_sisab_municipio_ano.csv` — formato largo):**
-  `mun, uf, ano, hepa, sifc, sifg, src, tetn, toxc`
-- **Gold estadual (`data/gold/gold_sisab_uf_ano.csv` — formato largo):**
-  `uf, ano, hepa, sifc, sifg, src, tetn, toxc`
+- **Silver (`data/silver/silver_sisab_valor.parquet` — formato longo, tipado):**
+  `id_consulta (string), arquivo (string), relatorio (string), tema (string), tipo_coluna (string), filtros (string), nivel (string), mun (string), uf (string), ano (int16), mes (int8), quadrimestre (string: Q1|Q2|Q3), competencia (string: AAAAMM), medida (string), valor (int64), data_geracao (string)`
+- **Gold municipal (`data/gold/gold_sisab_municipio_ano.parquet` — formato largo):**
+  `mun, uf, ano` + uma coluna por indicador (`hepa, sifc, sifg, src, tetn, toxc` e, quando houver dados de condição avaliada, `condicao_<slug_da_condicao>`).
+- **Gold estadual (`data/gold/gold_sisab_uf_ano.parquet` — formato largo):**
+  `uf, ano` + as mesmas colunas de indicadores.
 
 ### Critérios de validação da Etapa E4
 
-- **V1 (Registro completo):** 100% dos arquivos da `bronze` vinculados a um `id_consulta` do registro e 100% dos lotes com arquivos em disco (sem órfãos).
-- **V2 (Soma territorial):** conservação exata das somas em toda a cadeia (`bronze == silver == soma(municípios) == gold_uf == Brasil`), além da checagem contra eventuais linhas `Total` dos CSVs brutos.
-- **V3 (Reprodução cruzada):** ignorada no escopo automatizado atual (registrada como `ignorado` no relatório JSON).
-- **V4 (Chave válida IBGE):** 100% dos códigos `mun` de 6 dígitos presentes em `referencias/municipios_ibge.csv` e coerentes com a `uf` oficial do município.
-- **V5 (Cobertura):** contabiliza por tema as competências com/sem valor, municípios distintos alcançados e esparsidade da grade `municípios × competências`.
-- **V6 (Comparação com outra base — opcional):** ativada sob demanda via `--base-externa <csv> --v6-tema <tema>` para comparar `gold_sisab_uf_ano.csv` com bases externas (ex.: SINAN ou SINASC) por UF e ano, calculando razões e sinalizando desvios em `data/gold/comparacao_v6_externa.csv`.
+- **V1 (Registro completo):** 100% dos arquivos da `bronze` vinculados a um `id_consulta` (`[A-Z]\d{4}`) do registro e 100% dos lotes com arquivos em disco.
+- **V2 (Soma territorial):** conservação exata das somas em toda a cadeia (`bronze == silver == soma(municípios) == gold_uf == Brasil`), reconciliando tanto por `tema` quanto por indicador aberto na Gold.
+- **V3 (Reprodução cruzada):** ignorada no escopo automatizado atual (`ignorado` no relatório JSON).
+- **V4 (Chave válida IBGE):** 100% dos códigos `mun` de 6 dígitos presentes em `referencias/municipios_ibge.csv` e coerentes com a `uf` oficial.
+- **V5 (Cobertura):** contabiliza por tema as competências com/sem valor, municípios alcançados e esparsidade `municípios × competências`.
+- **V6 (Comparação com outra base — opcional):** ativada via `--base-externa <csv> --v6-tema <indicador>` para comparar `gold_sisab_uf_ano.parquet` com bases externas (ex.: SINAN ou SINASC).
 
 ---
 
@@ -196,27 +191,25 @@ O pipeline segue o desenho padrão do `pipeline_sofia`:
 
 O projeto requer **Python 3.10+**.
 
-- **Pipeline ETL (`etl/`):** utiliza apenas a biblioteca padrão do Python (`csv`, `json`, `hashlib`, `sqlite3`, `urllib`, `statistics`, `argparse`, `pathlib`). `pandas` e `pyarrow` só são necessários caso você use a flag opcional `--parquet`.
-- **Extrator (`main.py` / `src/`):** requer **Playwright** e o binário do navegador Chromium.
+- **Pipeline ETL (`etl/`) e testes (`tests/`):** requer **`pyarrow`** (leitura/escrita Parquet) e **`pytest`** (para rodar a suíte de testes).
+- **Extrator (`main.py` / `src/`):** requer **`playwright`** e o binário do Chromium.
+- **Gráficos (`analises/`):** requer **`matplotlib`**.
 
 ### Passo a passo (Linux / WSL / macOS)
 
 ```bash
-# clona o repositorio e entra na pasta
 git clone <url-do-repositorio>
 cd sisab_extractor
 
-# cria e ativa o ambiente virtual isolado
 python3 -m venv .venv
 source .venv/bin/activate
 
-# instala o playwright e o binario do chromium (necessario para a extracao)
 pip install --upgrade pip
-pip install playwright
+pip install pyarrow pytest matplotlib playwright
 playwright install chromium
 ```
 
-> **Linux/WSL:** se o Chromium acusar falta de bibliotecas de sistema ao iniciar, execute `playwright install-deps chromium`.
+> **Linux/WSL:** se o Chromium acusar falta de bibliotecas de sistema, execute `playwright install-deps chromium`.
 
 ### Passo a passo (Windows PowerShell)
 
@@ -224,7 +217,7 @@ playwright install chromium
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install --upgrade pip
-pip install playwright
+pip install pyarrow pytest matplotlib playwright
 playwright install chromium
 ```
 
@@ -237,38 +230,41 @@ Todos os comandos abaixo devem ser executados a partir da raiz do projeto com o 
 ### A. Extração automatizada (Camada Bronze)
 
 ```bash
-# extrai toda a serie historica configurada no catalogo para um modulo
+# lista todos os modulos descobertos em config/catalogos/ (tipo, prefixo de lote e janela)
+python main.py --listar-modulos
+
+# extrai toda a serie historica para um modulo de CID (lote Jxxxx)
 python main.py --modulo sifg
 
-# executa todos os modulos do catalogo em sequencia
-python main.py --modulo todos
+# testa o modulo de Condicao Avaliada com navegador visivel (lote Lxxxx)
+python main.py --modulo condicao --limite 3 --headed
 
-# baixa apenas um intervalo especifico de competencias
-python main.py --modulo sifg --inicio 2026-07 --fim 2026-09
+# extrai a serie completa de Condicao Avaliada
+python main.py --modulo condicao
 
-# executa no maximo 3 competencias pendentes com o navegador visivel (teste de modulo)
-python main.py --modulo sifc --limite 3 --headed
+# executa apenas os modulos de um catalogo especifico, sobrescrevendo prefixo se quiser
+python main.py --catalogo config/catalogos/condicoes_avaliadas.json --prefixo-lote L
 
 # exibe o resumo consolidado do checkpoint (downloaded, no_data e error por modulo)
 python main.py --status
 
-# valida manualmente um csv especifico da bronze contra o catalogo
-python src/auditor.py data/bronze/sifg/SISAB_sifg_202609_J0001.csv sifg 2026-09
+# valida manualmente um csv especifico da bronze contra a estrategia do modulo
+python -m src.auditor data/bronze/sifg/SISAB_sifg_202609_J0001.csv sifg 2026-09
 ```
 
-> Se a coleta for interrompida (`Ctrl+C` ou queda de rede), basta repetir o mesmo comando: o `data/checkpoint.db` reaproveita o lote `J<NNNN>`, pula competências já concluídas e retoma da primeira pendente. Para cargas históricas completas, prefira rodar à noite ou em fins de semana, quando o portal do SISAB oscila menos.
+> Se a coleta for interrompida (`Ctrl+C` ou queda de rede), basta repetir o mesmo comando: o `data/checkpoint.db` reaproveita o lote do módulo, pula competências já concluídas e retoma da primeira pendente.
 
 ### B. Execução do Pipeline ETL (`E1` a `E5`)
 
 ```bash
-# executa o pipeline completo (E1 -> E2 -> E3 -> E4 -> E5) em uma unica chamada
+# executa o pipeline completo (E1 -> E2 -> E3 -> E4 -> E5) gerando Parquet na silver e gold
 python etl/rodar_etl.py
+
+# gera tambem copias opcionais em CSV ao lado dos arquivos Parquet
+python etl/rodar_etl.py --csv
 
 # executa apenas um subconjunto de etapas
 python etl/rodar_etl.py --etapas E3 E4 E5
-
-# gera tambem copias em parquet na silver e na gold
-python etl/rodar_etl.py --parquet
 
 # executa incluindo a comparacao opcional V6 contra uma base externa (ex.: SINAN/SINASC)
 python etl/rodar_etl.py --base-externa caminho/para/base_uf_ano.csv --v6-tema sifg --v6-col-valor valor
@@ -278,17 +274,27 @@ Também é possível rodar qualquer etapa isoladamente:
 
 ```bash
 python etl/e1_conferir_bronze.py
-python etl/e2_padronizar.py               # aceita --manter-zeros e --parquet
-python etl/e3_agregar.py                  # aceita --prefixo-indicador sisab_ e --parquet
+python etl/e2_padronizar.py               # aceita --manter-zeros, --csv e --sem-registro
+python etl/e3_agregar.py                  # aceita --prefixo-indicador sisab_ e --csv
 python etl/e4_validar.py                  # aceita --baixar-municipios e --base-externa
 python etl/e5_relatar.py
+```
+
+### C. Testes automatizados e gráficos
+
+```bash
+# executa toda a suite de testes (extratores, auditor, checkpoint, E2 e integracao E1..E5)
+pytest -v tests/
+
+# gera os graficos de morbidade por regiao a partir da gold em Parquet
+python analises/grafico_morbidade_regiao.py
 ```
 
 ---
 
 ## 7. Resultados Reais da Coleta e do Pipeline (`2013-04` a `2026-10`)
 
-Todas as 6 morbidades catalogadas foram extraídas integralmente na janela de `2013-04` a `2026-10` (**163 competências por módulo**, totalizando **978 consultas** fechadas com **0 erros finais**) e processadas de ponta a ponta pelo `etl/rodar_etl.py` em **3,79 segundos**.
+Todas as 6 morbidades por CID catalogadas foram extraídas integralmente na janela de `2013-04` a `2026-10` (**163 competências por módulo**, totalizando **978 consultas** fechadas com **0 erros finais**) e processadas de ponta a ponta pelo `etl/rodar_etl.py` em **~4,5 segundos** gerando arquivos Parquet comprimidos (`zstd`).
 
 ### Consolidação por módulo (`Bronze` → `Silver` → `Gold` / `V5`)
 
@@ -304,41 +310,19 @@ Todas as 6 morbidades catalogadas foram extraídas integralmente na janela de `2
 
 ### Síntese das saídas e validações do pipeline (`E1`–`E5`)
 
-- **E1 (`0,531s`):** `818/818` CSVs da bronze conciliados com os `6/6` lotes do registro (`97.721` linhas municipais auditadas, 0 erros).
-- **E2 (`1,166s`):** `110.331` linhas geradas em `silver_sisab_valor.csv`, `356.327` células zeradas omitidas nos módulos multi-CID (`sifc`) e `0` valores inválidos.
-- **E3 (`0,502s`):** `gold_sisab_municipio_ano.csv` com `24.565` linhas (`4.946` municípios únicos) e `gold_sisab_uf_ano.csv` com `344` linhas (`27` UFs, anos `2013` a `2026`), com 100% de conservação das somas (`241.619` atendimentos).
-- **E4 (`1,118s`):**
+- **E1:** `818/818` CSVs da bronze conciliados com os `6/6` lotes do registro (`97.721` linhas municipais auditadas, `0` erros).
+- **E2:** `110.331` linhas geradas em `data/silver/silver_sisab_valor.parquet` (**4,0 MB** em `zstd`, contra ~38 MB em CSV), `356.327` células zeradas omitidas e `0` valores inválidos.
+- **E3:** `gold_sisab_municipio_ano.parquet` (**93 KB**, `24.565` linhas, `4.946` municípios únicos) e `gold_sisab_uf_ano.parquet` (**5,8 KB**, `344` linhas, `27` UFs, `2013`–`2026`), com 100% de conservação das somas (`241.619` atendimentos).
+- **E4:**
   - `V1` (registro completo): **aprovado** (`818/818` arquivos, `6/6` lotes).
   - `V2` (soma territorial): **aprovado** (`0` divergências entre bronze, silver, municípios, UFs e Brasil).
   - `V3` (reprodução cruzada): `ignorado`.
-  - `V4` (chave válida IBGE): **aprovado** (`4.946/4.946` municípios = `100,00%` válidos contra os `5.571` municípios de `referencias/municipios_ibge.csv`).
-  - `V5` (cobertura): **informado** (`95,49%` a `99,99%` de células `município × mês` sem ocorrência na grade de `908.073` pares por tema, padrão esperado para agravos específicos em granularidade mensal municipal).
+  - `V4` (chave válida IBGE): **aprovado** (`4.946/4.946` municípios = `100,00%` válidos contra `referencias/municipios_ibge.csv`).
+  - `V5` (cobertura): **informado** (`95,49%` a `99,99%` de células `município × mês` sem ocorrência).
   - `V6` (base externa): `nao_executado` (disponível sob demanda via `--base-externa`).
-- **E5 (`0,472s`):** `2.268` linhas geradas em `data/gold/mapa_cobertura_uf_ano.csv` (`6 temas × 14 anos × 27 UFs`), resumo em `data/gold/mapa_cobertura_sisab.md` e manifesto consolidado em `data/gold/manifestos/` com `0` falhas.
+- **E5:** `2.268` linhas geradas em `data/gold/mapa_cobertura_uf_ano.csv`, resumo em `data/gold/mapa_cobertura_sisab.md` e manifesto consolidado em `data/gold/manifestos/` com `0` falhas.
 
 ### Por que meses `no_data` demoram bem mais que meses com dados na extração?
 
-Esse comportamento decorre da arquitetura do próprio portal SISAB:
-
-- **Quando há dados (`downloaded`):** o servidor devolve diretamente o fluxo `text/csv` (HTTP `200`) na sessão já aberta, sem recarregar a página — em média entre `3,5 s` e `6,0 s` por competência. No módulo mais volumoso (`sifc`, com 10 códigos CID e `40.993` linhas municipais na bronze / `53.603` na silver em 153 meses), o lote inteiro fechou em cerca de **13 a 14 minutos** de relógio.
-- **Quando não há dados (`no_data`):** além da resposta HTTP `204`, o *postback* JSF do SISAB força o recarregamento completo da página (~6 MB de HTML), e o coletor precisa aguardar o DOM estabilizar e verificar se os filtros sobreviveram (recriando a sessão se o formulário tiver sido limpo). Por isso, agravos mais raros — como `tetn` (`CID A33`), com 79 competências `no_data` — levaram cerca de **37 a 39 minutos** mesmo gerando menos arquivos em disco.
-
-### Trecho real do log da extração (`sifc` — lote `J0006`)
-
-```text
-[sifc] iniciando extracao de 163 competencia(s) (lote J0006, total na janela: 163).
-[sifc] (1/163) 2013-04: no_data em 6.71s
-[sifc] (2/163) 2013-05: no_data em 6.66s
-...
-[sifc] (8/163) 2013-11: downloaded (1 registros) em 1.71s
-[sifc] (9/163) 2013-12: no_data em 6.84s
-...
-[sifc] renovando sessao jsf preventiva...
-[sifc] (53/163) 2017-08: downloaded (186 registros) em 2.64s
-...
-[sifc] (162/163) 2026-09: downloaded (493 registros) em 4.78s
-[sifc] (163/163) 2026-10: downloaded (486 registros) em 4.80s
-resumo do checkpoint:
-  sifc         | downloaded | 153
-  sifc         | no_data    | 10
-```
+- **Quando há dados (`downloaded`):** o servidor devolve diretamente o fluxo `text/csv` (HTTP `200`) na sessão já aberta, sem recarregar a página — em média entre `3,5 s` e `6,0 s` por competência.
+- **Quando não há dados (`no_data`):** além da resposta HTTP `204`, o *postback* JSF do SISAB força o recarregamento completo da página (~6 MB de HTML), e o coletor precisa aguardar o DOM estabilizar e verificar se os filtros sobreviveram (recriando a sessão se o formulário tiver sido limpo).

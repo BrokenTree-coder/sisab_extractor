@@ -1,11 +1,13 @@
 {
   "etapa": "E2_padronizar_silver",
-  "gerado_em_utc": "2026-11-26T17:48:55.590740+00:00",
+  "gerado_em_utc": "2026-12-08T12:59:35.288166+00:00",
   "status": "aprovado",
   "parametros": {
     "manter_zeros": false,
-    "saida_csv": "data/silver/silver_sisab_valor.csv",
-    "saida_parquet": null
+    "usar_registro": true,
+    "saida_parquet": "data/silver/silver_sisab_valor.parquet",
+    "sha256_parquet": "77879cc85eb4ec9c4c5c15d7cd16a4b7eb1928f83c1c40fb95d6ea215dfb3373",
+    "saida_csv": null
   },
   "totais": {
     "arquivos_processados": 818,
@@ -19,6 +21,7 @@
     {
       "tema": "hepa",
       "id_consulta": "J0002",
+      "tipo_coluna": "cid",
       "arquivos_processados": 137,
       "linhas_bronze": 977,
       "linhas_silver": 977,
@@ -32,6 +35,7 @@
     {
       "tema": "sifc",
       "id_consulta": "J0006",
+      "tipo_coluna": "cid",
       "arquivos_processados": 153,
       "linhas_bronze": 40993,
       "linhas_silver": 53603,
@@ -54,6 +58,7 @@
     {
       "tema": "sifg",
       "id_consulta": "J0001",
+      "tipo_coluna": "cid",
       "arquivos_processados": 150,
       "linhas_bronze": 32654,
       "linhas_silver": 32654,
@@ -67,6 +72,7 @@
     {
       "tema": "src",
       "id_consulta": "J0003",
+      "tipo_coluna": "cid",
       "arquivos_processados": 146,
       "linhas_bronze": 3512,
       "linhas_silver": 3512,
@@ -80,6 +86,7 @@
     {
       "tema": "tetn",
       "id_consulta": "J0004",
+      "tipo_coluna": "cid",
       "arquivos_processados": 84,
       "linhas_bronze": 132,
       "linhas_silver": 132,
@@ -93,6 +100,7 @@
     {
       "tema": "toxc",
       "id_consulta": "J0005",
+      "tipo_coluna": "cid",
       "arquivos_processados": 148,
       "linhas_bronze": 19453,
       "linhas_silver": 19453,

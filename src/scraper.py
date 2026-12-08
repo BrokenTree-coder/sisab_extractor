@@ -1,17 +1,17 @@
+from __future__ import annotations
+
 import random
-import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from playwright.sync_api import (
-    Page,
-    TimeoutError as PlaywrightTimeoutError,
-    expect,
-    sync_playwright,
-)
+from typing import TYPE_CHECKING
 
 from src.auditor import auditar_csv_sisab, ym_para_sisab
 from src.checkpoint import CheckpointStore
+from src.extratores import ExtratorBase, obter_extrator
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
 
 
 @dataclass
@@ -34,18 +34,26 @@ class ErroServidorSisab(RuntimeError):
 class ErroAuditoriaCsv(RuntimeError):
     pass
 
+
 class _RespostaSemDados(Exception):
     pass
 
+
 class SisabScraper:
+    """Motor compartilhado de extracao no SISAB (sessao JSF, HTTP 204, retry, checkpoint).
+
+    As regras especificas de filtros e auditoria de cada tipo de relatorio vivem
+    em estrategias isoladas dentro de src/extratores/.
+    """
+
     def __init__(
         self,
-        portal_cfg: dict,
+        portal_cfg: dict | None,
         pasta_bronze: Path,
         checkpoint: CheckpointStore,
         exec_cfg: ConfigExecucao | None = None,
     ):
-        self.portal = portal_cfg
+        self.portal_padrao = portal_cfg or {}
         self.pasta_bronze = pasta_bronze
         self.checkpoint = checkpoint
         self.cfg = exec_cfg or ConfigExecucao()
@@ -60,6 +68,15 @@ class SisabScraper:
                     if (opt.value.trim().toLowerCase() === norm) return opt.value;
                     if (opt.text.trim().toLowerCase() === norm) return opt.value;
                 }
+                // segunda tentativa: ignora acentos, espacos e maiusculas
+                // (ex.: "Probl/ Condição Avaliada" == "probl/condicao avaliada")
+                const solto = (s) => s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+                                      .replace(/\\s+/g, "").toLowerCase();
+                const alvoSolto = solto(target);
+                for (const opt of select.options) {
+                    if (solto(opt.value) === alvoSolto) return opt.value;
+                    if (solto(opt.text) === alvoSolto) return opt.value;
+                }
                 return null;
             }
             """,
@@ -70,6 +87,8 @@ class SisabScraper:
         page.locator(seletor).select_option(valor_encontrado)
 
     def _verificar_pagina_integra(self, page: Page, aguardar_ms: int = 90000) -> None:
+        from playwright.sync_api import expect
+
         # aguarda o formulario estabilizar caso um postback jsf esteja recarregando a pagina
         try:
             page.wait_for_load_state("domcontentloaded", timeout=aguardar_ms)
@@ -102,62 +121,26 @@ class SisabScraper:
                 f"formulario principal indisponivel (url={page.url}, titulo='{titulo}')"
             )
 
+    def _preparar_sessao(self, page: Page, extrator: ExtratorBase) -> None:
+        from playwright.sync_api import expect
 
-    def _sessao_preservada(self, page: Page, codigos: list[dict[str, str]]) -> bool:
-        # confere se o postback de mes vazio manteve os eixos e os cids marcados
-        try:
-            linha_ok = page.locator("#selectLinha").input_value() == self.portal["linha"]
-            cids_marcados = page.locator("#modal-default-cid input[type='checkbox']:checked").count()
-            return linha_ok and cids_marcados == len(codigos)
-        except Exception:
-            return False
-    
-    def _preparar_sessao(self, page: Page, codigos: list[dict[str, str]]) -> None:
         page.goto(
-            self.portal["url"],
+            extrator.portal_cfg["url"],
             wait_until="domcontentloaded",
             timeout=self.cfg.timeout_navegacao_ms,
         )
         expect(page.locator("#selectLinha")).to_be_visible(timeout=30000)
         self._verificar_pagina_integra(page)
 
-        self._selecionar_opcao_flexivel(page, "#selectLinha", self.portal["linha"])
-        self._selecionar_opcao_flexivel(page, "#selectcoluna", self.portal["coluna"])
-        self._selecionar_opcao_flexivel(page, "#unidGeo", self.portal["unidade_geografica"])
+        self._selecionar_opcao_flexivel(page, "#selectLinha", extrator.linha_relatorio)
+        self._selecionar_opcao_flexivel(page, "#selectcoluna", extrator.coluna_relatorio)
+        self._selecionar_opcao_flexivel(page, "#unidGeo", extrator.unidade_geografica)
 
         # aguarda eventual atualizacao ajax do painel apos definir a unidade geografica
         expect(page.locator("#competencia button.multiselect")).to_be_visible(timeout=15000)
 
-        # abre o modal e marca estritamente cada codigo especificado no catalogo
-        page.get_by_role("button", name="CIAP/CID").click()
-        modal = page.locator("#modal-default-cid")
-        expect(modal).to_be_visible(timeout=15000)
-
-        busca = modal.get_by_role("searchbox", name="Procurar:")
-        for item in codigos:
-            sistema = item["sistema"].upper()
-            codigo = item["codigo"].upper()
-
-            busca.fill("")
-            busca.fill(codigo.lower())
-
-            padrao = re.compile(
-                rf"^{re.escape(sistema)} \({re.escape(codigo)}\)",
-                re.IGNORECASE,
-            )
-            alvo = modal.get_by_role("checkbox", name=padrao)
-            expect(alvo.first).to_be_visible(timeout=10000)
-
-            qtd = alvo.count()
-            if qtd != 1:
-                raise RuntimeError(
-                    f"esperado exatamente um checkbox para {sistema} ({codigo}), encontrados: {qtd}"
-                )
-            if not alvo.first.is_checked():
-                alvo.first.check()
-
-        modal.locator("button", has_text="Concluir").click()
-        expect(modal).to_be_hidden(timeout=15000)
+        # delega aplicacao de filtros especificos (ex.: modal CIAP/CID ou #condicaoAvaliada)
+        extrator.aplicar_filtros(page)
 
     def _selecionar_competencia_unica(self, page: Page, rotulo_sisab: str) -> None:
         botao_comp = page.locator("#competencia button.multiselect")
@@ -181,9 +164,11 @@ class SisabScraper:
         page: Page,
         modulo: str,
         competencia_ym: str,
-        codigo_j: str,
-        codigos: list[dict[str, str]],
+        codigo_lote: str,
+        extrator: ExtratorBase,
     ) -> str:
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
         rotulo_sisab = ym_para_sisab(competencia_ym)
         self._selecionar_competencia_unica(page, rotulo_sisab)
 
@@ -191,8 +176,8 @@ class SisabScraper:
         pasta_modulo.mkdir(parents=True, exist_ok=True)
 
         comp_compacta = competencia_ym.replace("-", "")
-        arquivo_final = pasta_modulo / f"SISAB_{modulo}_{comp_compacta}_{codigo_j}.csv"
-        arquivo_tmp = pasta_modulo / f"SISAB_{modulo}_{comp_compacta}_{codigo_j}.csv.tmp"
+        arquivo_final = pasta_modulo / f"SISAB_{modulo}_{comp_compacta}_{codigo_lote}.csv"
+        arquivo_tmp = pasta_modulo / f"SISAB_{modulo}_{comp_compacta}_{codigo_lote}.csv.tmp"
 
         if arquivo_tmp.exists():
             arquivo_tmp.unlink()
@@ -256,7 +241,7 @@ class SisabScraper:
         download.save_as(arquivo_tmp)
 
         # valida cabecalho, competencia, filtros e rodape antes de promover o arquivo
-        auditoria = auditar_csv_sisab(arquivo_tmp, competencia_ym, codigos)
+        auditoria = auditar_csv_sisab(arquivo_tmp, competencia_ym, extrator=extrator)
         if not auditoria.valido:
             arquivo_tmp.unlink(missing_ok=True)
             raise ErroAuditoriaCsv("; ".join(auditoria.erros))
@@ -274,10 +259,19 @@ class SisabScraper:
     def executar_modulo(
         self,
         modulo: str,
-        codigos: list[dict[str, str]],
         competencias: list[str],
+        modulo_cfg: dict | None = None,
+        codigos: list[dict[str, str]] | None = None,
+        portal_cfg: dict | None = None,
+        prefixo_lote: str = "J",
         limite: int | None = None,
     ) -> None:
+        from playwright.sync_api import sync_playwright
+
+        portal = portal_cfg or self.portal_padrao
+        cfg_mod = dict(modulo_cfg) if modulo_cfg is not None else {"tipo": "cid", "codigos": list(codigos or [])}
+        extrator = obter_extrator(portal_cfg=portal, modulo_cfg=cfg_mod)
+
         pendentes = [c for c in competencias if not self.checkpoint.ja_concluido(modulo, c)]
         if limite is not None:
             pendentes = pendentes[:limite]
@@ -287,11 +281,11 @@ class SisabScraper:
             return
 
         # obtem ou cria um unico codigo sequencial de lote para todas as competencias do modulo
-        codigo_j = self.checkpoint.obter_ou_criar_lote(modulo)
+        codigo_lote = self.checkpoint.obter_ou_criar_lote(modulo, prefixo=prefixo_lote)
 
         print(
-            f"[{modulo}] iniciando extracao de {len(pendentes)} competencia(s) "
-            f"(lote {codigo_j}, total na janela: {len(competencias)})."
+            f"[{modulo}] iniciando extracao ({extrator.tipo}) de {len(pendentes)} competencia(s) "
+            f"(lote {codigo_lote}, total na janela: {len(competencias)})."
         )
 
         with sync_playwright() as p:
@@ -325,14 +319,14 @@ class SisabScraper:
                                         pass
                                 context = browser.new_context(accept_downloads=True)
                                 page = context.new_page()
-                                self._preparar_sessao(page, codigos)
+                                self._preparar_sessao(page, extrator)
                                 sessao_pronta = True
                                 requisicoes_na_sessao = 0
 
                             assert page is not None
                             inicio = time.perf_counter()
                             desfecho = self._tentar_extrair_competencia(
-                                page, modulo, comp, codigo_j, codigos
+                                page, modulo, comp, codigo_lote, extrator
                             )
                             duracao = time.perf_counter() - inicio
 
@@ -341,7 +335,7 @@ class SisabScraper:
                             concluido = True
 
                             # se o reload de um mes vazio limpou o formulario, reconfigura na proxima iteracao
-                            if desfecho == "no_data" and not self._sessao_preservada(page, codigos):
+                            if desfecho == "no_data" and not extrator.sessao_preservada(page):
                                 sessao_pronta = False
                                 requisicoes_na_sessao = 0
 

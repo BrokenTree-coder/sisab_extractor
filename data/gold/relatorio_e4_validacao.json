@@ -1,6 +1,6 @@
 {
   "etapa": "E4_validar",
-  "gerado_em_utc": "2026-11-26T17:48:57.188683+00:00",
+  "gerado_em_utc": "2026-12-08T12:59:37.036174+00:00",
   "status": "aprovado",
   "validacoes": {
     "V1_registro_completo": {
@@ -278,7 +278,7 @@
         }
       ]
     },
-    "V6_comparacao_base_externa": {
+    "V6_base_externa": {
       "status": "nao_executado",
       "motivo": "flag opcional --base-externa nao informada"
     }

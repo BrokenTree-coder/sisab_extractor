@@ -1,15 +1,15 @@
 {
   "etapa": "E3_agregar_gold",
-  "gerado_em_utc": "2026-11-26T17:48:56.085316+00:00",
+  "gerado_em_utc": "2026-12-08T12:59:35.804494+00:00",
   "status": "aprovado",
   "entrada": {
-    "silver_csv": "data/silver/silver_sisab_valor.csv",
+    "silver": "data/silver/silver_sisab_valor.parquet",
     "linhas_silver_lidas": 110331
   },
   "saidas": {
     "gold_municipio_ano": {
-      "caminho": "data/gold/gold_sisab_municipio_ano.csv",
-      "parquet": null,
+      "caminho": "data/gold/gold_sisab_municipio_ano.parquet",
+      "csv_opcional": null,
       "n_linhas": 24565,
       "colunas": [
         "mun",
@@ -22,11 +22,11 @@
         "tetn",
         "toxc"
       ],
-      "sha256": "7245db0ab096c98b7fa126e09449b8d3f09b9dee09d0cb76912988ef3c32a5c4"
+      "sha256": "8b56b01f5ff3ee45f028f811c5e2c1893444a3780cb887fa7f8316e9c23b122f"
     },
     "gold_uf_ano": {
-      "caminho": "data/gold/gold_sisab_uf_ano.csv",
-      "parquet": null,
+      "caminho": "data/gold/gold_sisab_uf_ano.parquet",
+      "csv_opcional": null,
       "n_linhas": 344,
       "colunas": [
         "uf",
@@ -38,7 +38,7 @@
         "tetn",
         "toxc"
       ],
-      "sha256": "8efc47e15a3ecb5841077269d1972af68638dd1621fa1ff68319821a96a3c05a"
+      "sha256": "2b78b2f4731ee4b149c830976f7b1691309560f909edb91bb12182c3cf50cc5c"
     }
   },
   "cobertura": {
@@ -51,6 +51,8 @@
   "indicadores": [
     {
       "tema": "hepa",
+      "tipo_coluna": "cid",
+      "medida_origem": "hepa",
       "coluna_gold": "hepa",
       "soma_silver": 1295,
       "soma_gold_municipio_ano": 1295,
@@ -59,6 +61,8 @@
     },
     {
       "tema": "sifc",
+      "tipo_coluna": "cid",
+      "medida_origem": "sifc",
       "coluna_gold": "sifc",
       "soma_silver": 117815,
       "soma_gold_municipio_ano": 117815,
@@ -67,6 +71,8 @@
     },
     {
       "tema": "sifg",
+      "tipo_coluna": "cid",
+      "medida_origem": "sifg",
       "coluna_gold": "sifg",
       "soma_silver": 86392,
       "soma_gold_municipio_ano": 86392,
@@ -75,6 +81,8 @@
     },
     {
       "tema": "src",
+      "tipo_coluna": "cid",
+      "medida_origem": "src",
       "coluna_gold": "src",
       "soma_silver": 4656,
       "soma_gold_municipio_ano": 4656,
@@ -83,6 +91,8 @@
     },
     {
       "tema": "tetn",
+      "tipo_coluna": "cid",
+      "medida_origem": "tetn",
       "coluna_gold": "tetn",
       "soma_silver": 167,
       "soma_gold_municipio_ano": 167,
@@ -91,6 +101,8 @@
     },
     {
       "tema": "toxc",
+      "tipo_coluna": "cid",
+      "medida_origem": "toxc",
       "coluna_gold": "toxc",
       "soma_silver": 31294,
       "soma_gold_municipio_ano": 31294,

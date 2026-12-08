@@ -1,0 +1,22 @@
+{
+  "prefixo_lote": "L",
+  "portal": {
+    "url": "https://sisab.saude.gov.br/paginas/acessoRestrito/relatorio/federal/saude/RelSauProducao.xhtml",
+    "linha": "MUN.CO_MUNICIPIO_IBGE",
+    "coluna": "Probl/ Condição Avaliada",
+    "unidade_geografica": "brasil"
+  },
+  "periodo": {
+    "inicio": "2013-04",
+    "fim": "2026-10"
+  },
+  "modulos": {
+    "condicao": {
+      "nome": "Problema/Condicao Avaliada - todas as condicoes (pre-natal, puerperio, saude sexual, rastreamentos etc.)",
+      "tipo": "condicao",
+      "coluna": "Probl/ Condição Avaliada",
+      "condicoes": [],
+      "codigos": []
+    }
+  }
+}

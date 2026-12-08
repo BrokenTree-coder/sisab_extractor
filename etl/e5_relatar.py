@@ -14,15 +14,26 @@ from importlib import metadata
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from etl.comum import (
+    PADRAO_ARQUIVO_LOTE,
+    formatar_caminho,
+    iterar_tabela,
+    parsear_numero_estrito,
+    sha256_arquivo,
+)
+
 BRONZE_DIR = BASE_DIR / "data" / "bronze"
 SILVER_DIR = BASE_DIR / "data" / "silver"
 GOLD_DIR = BASE_DIR / "data" / "gold"
 REGISTRO_PATH = BASE_DIR / "registro" / "registro_bronze.csv"
 MUNICIPIOS_REF_PATH = BASE_DIR / "referencias" / "municipios_ibge.csv"
 
-SILVER_CSV_PATH = SILVER_DIR / "silver_sisab_valor.csv"
-GOLD_MUN_CSV_PATH = GOLD_DIR / "gold_sisab_municipio_ano.csv"
-GOLD_UF_CSV_PATH = GOLD_DIR / "gold_sisab_uf_ano.csv"
+SILVER_PARQUET_PATH = SILVER_DIR / "silver_sisab_valor.parquet"
+GOLD_MUN_PARQUET_PATH = GOLD_DIR / "gold_sisab_municipio_ano.parquet"
+GOLD_UF_PARQUET_PATH = GOLD_DIR / "gold_sisab_uf_ano.parquet"
 
 RELATORIO_E1_PATH = BASE_DIR / "registro" / "relatorio_e1_bronze.json"
 RELATORIO_E2_PATH = SILVER_DIR / "relatorio_e2_silver.json"
@@ -32,7 +43,7 @@ RELATORIO_E4_PATH = GOLD_DIR / "relatorio_e4_validacao.json"
 MAPA_COBERTURA_CSV_PATH = GOLD_DIR / "mapa_cobertura_uf_ano.csv"
 MAPA_COBERTURA_MD_PATH = GOLD_DIR / "mapa_cobertura_sisab.md"
 
-VERSAO_PIPELINE = "sisab-1.0.0"
+VERSAO_PIPELINE = "sisab-2.0.0"
 SISTEMA_FONTE = "sisab"
 PACOTES = [
     "pandas",
@@ -44,27 +55,6 @@ PACOTES = [
     "pysus",
     "playwright",
 ]
-
-PADRAO_ARQUIVO_LOTE = re.compile(
-    r"^SISAB_(?P<tema>[a-z0-9_-]+)_(?P<competencia>\d{6})_(?P<id_consulta>[LJ]\d{4})\.csv$"
-)
-
-
-def formatar_caminho(caminho: Path, base: Path) -> str:
-    # exibe caminho relativo a raiz do projeto quando possivel
-    try:
-        return caminho.resolve().relative_to(base.resolve()).as_posix()
-    except ValueError:
-        return caminho.as_posix()
-
-
-def sha256_arquivo(caminho: Path) -> str:
-    # calcula hash sha-256 em blocos para rastreabilidade das saidas
-    hasher = hashlib.sha256()
-    with caminho.open("rb") as arquivo:
-        for bloco in iter(lambda: arquivo.read(65536), b""):
-            hasher.update(bloco)
-    return hasher.hexdigest()
 
 
 def _versoes() -> dict[str, str | None]:
@@ -230,7 +220,7 @@ def parsear_numero(texto: str) -> int | float:
 
 
 def gerar_mapa_cobertura(
-    silver_csv_path: Path,
+    silver_path: Path,
     registro_path: Path,
     municipios_ref_path: Path,
     relatorio_e4: dict[str, object] | None,
@@ -238,8 +228,8 @@ def gerar_mapa_cobertura(
     saida_md_path: Path,
 ) -> dict[str, object]:
     # gera mapa de cobertura em csv (tema x uf x ano) e resumo legivel em markdown
-    if not silver_csv_path.exists():
-        raise FileNotFoundError(f"arquivo silver nao encontrado: {silver_csv_path}")
+    if not silver_path.exists():
+        raise FileNotFoundError(f"arquivo silver nao encontrado: {silver_path}")
 
     registros = carregar_registro(registro_path)
     muns_ibge_por_uf = carregar_contagem_municipios_por_uf(municipios_ref_path)
@@ -273,29 +263,30 @@ def gerar_mapa_cobertura(
     temas_silver: set[str] = set()
     ufs_silver: set[str] = set()
 
-    with silver_csv_path.open("r", encoding="utf-8-sig", newline="") as arquivo:
-        for row in csv.DictReader(arquivo):
-            tema = row["tema"].strip()
-            uf = row["uf"].strip().upper()
-            mun = row["mun"].strip()
-            ano = int(row["ano"])
-            mes = int(row["mes"])
-            valor = parsear_numero(row["valor"])
+    for row in iterar_tabela(silver_path, colunas=["tema", "uf", "mun", "ano", "mes", "valor"]):
+        tema = str(row["tema"]).strip()
+        uf = str(row["uf"]).strip().upper()
+        mun = str(row["mun"]).strip()
+        ano = int(row["ano"])
+        mes = int(row["mes"])
+        valor = parsear_numero_estrito(row["valor"])
+        if valor == 0:
+            continue
 
-            temas_silver.add(tema)
-            ufs_silver.add(uf)
-            anos_janela.add(ano)
+        temas_silver.add(tema)
+        ufs_silver.add(uf)
+        anos_janela.add(ano)
 
-            meses_tema_uf_ano[(tema, uf, ano)].add(mes)
-            muns_tema_uf_ano[(tema, uf, ano)].add(mun)
-            atend_tema_uf_ano[(tema, uf, ano)] += valor
+        meses_tema_uf_ano[(tema, uf, ano)].add(mes)
+        muns_tema_uf_ano[(tema, uf, ano)].add(mun)
+        atend_tema_uf_ano[(tema, uf, ano)] += valor
 
-            meses_tema_ano[(tema, ano)].add(mes)
-            muns_tema_ano[(tema, ano)].add(mun)
-            atend_tema_ano[(tema, ano)] += valor
+        meses_tema_ano[(tema, ano)].add(mes)
+        muns_tema_ano[(tema, ano)].add(mun)
+        atend_tema_ano[(tema, ano)] += valor
 
-            muns_uf_tema[(uf, tema)].add(mun)
-            atend_uf_tema[(uf, tema)] += valor
+        muns_uf_tema[(uf, tema)].add(mun)
+        atend_uf_tema[(uf, tema)] += valor
 
     temas_ordenados = sorted(set(temas_registrados) | temas_silver)
     ufs_ordenadas = sorted(set(muns_ibge_por_uf.keys()) | ufs_silver)
@@ -438,7 +429,7 @@ def coletar_resultados_e_falhas(
     relatorio_e3: dict[str, object] | None,
     relatorio_e4: dict[str, object] | None,
     resumo_cobertura: dict[str, object],
-    silver_csv_path: Path,
+    silver_path: Path,
     gold_mun_path: Path,
     gold_uf_path: Path,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
@@ -470,8 +461,8 @@ def coletar_resultados_e_falhas(
                 "etapa": "E2_padronizar_silver",
                 "status": relatorio_e2.get("status"),
                 "gerado_em_utc": relatorio_e2.get("gerado_em_utc"),
-                "arquivo": formatar_caminho(silver_csv_path, BASE_DIR),
-                "sha256": sha256_arquivo(silver_csv_path) if silver_csv_path.exists() else None,
+                "arquivo": formatar_caminho(silver_path, BASE_DIR),
+                "sha256": sha256_arquivo(silver_path) if silver_path.exists() else None,
                 "linhas_silver_geradas": totais.get("linhas_silver_geradas"),
                 "valores_invalidos": totais.get("valores_invalidos"),
             }
@@ -546,9 +537,9 @@ def executar_relatorio_e5(
     gold_dir: Path = GOLD_DIR,
     registro_path: Path = REGISTRO_PATH,
     municipios_ref_path: Path = MUNICIPIOS_REF_PATH,
-    silver_csv_path: Path = SILVER_CSV_PATH,
-    gold_mun_path: Path = GOLD_MUN_CSV_PATH,
-    gold_uf_path: Path = GOLD_UF_CSV_PATH,
+    silver_path: Path = SILVER_PARQUET_PATH,
+    gold_mun_path: Path = GOLD_MUN_PARQUET_PATH,
+    gold_uf_path: Path = GOLD_UF_PARQUET_PATH,
     relatorio_e1_path: Path = RELATORIO_E1_PATH,
     relatorio_e2_path: Path = RELATORIO_E2_PATH,
     relatorio_e3_path: Path = RELATORIO_E3_PATH,
@@ -565,7 +556,7 @@ def executar_relatorio_e5(
 
     try:
         resumo_cobertura = gerar_mapa_cobertura(
-            silver_csv_path=silver_csv_path,
+            silver_path=silver_path,
             registro_path=registro_path,
             municipios_ref_path=municipios_ref_path,
             relatorio_e4=relatorio_e4,
@@ -582,7 +573,7 @@ def executar_relatorio_e5(
         relatorio_e3=relatorio_e3,
         relatorio_e4=relatorio_e4,
         resumo_cobertura=resumo_cobertura,
-        silver_csv_path=silver_csv_path,
+        silver_path=silver_path,
         gold_mun_path=gold_mun_path,
         gold_uf_path=gold_uf_path,
     )
@@ -594,9 +585,9 @@ def executar_relatorio_e5(
         "parametros": {
             "REGISTRO_PATH": formatar_caminho(registro_path, BASE_DIR),
             "MUNICIPIOS_REF_PATH": formatar_caminho(municipios_ref_path, BASE_DIR),
-            "SILVER_CSV_PATH": formatar_caminho(silver_csv_path, BASE_DIR),
-            "GOLD_MUN_CSV_PATH": formatar_caminho(gold_mun_path, BASE_DIR),
-            "GOLD_UF_CSV_PATH": formatar_caminho(gold_uf_path, BASE_DIR),
+            "SILVER_PATH": formatar_caminho(silver_path, BASE_DIR),
+            "GOLD_MUN_PATH": formatar_caminho(gold_mun_path, BASE_DIR),
+            "GOLD_UF_PATH": formatar_caminho(gold_uf_path, BASE_DIR),
         },
     }
     if execucao_extra:
@@ -643,9 +634,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--gold-dir", type=Path, default=GOLD_DIR)
     parser.add_argument("--registro", type=Path, default=REGISTRO_PATH)
     parser.add_argument("--municipios-ref", type=Path, default=MUNICIPIOS_REF_PATH)
-    parser.add_argument("--silver-csv", type=Path, default=SILVER_CSV_PATH)
-    parser.add_argument("--gold-mun", type=Path, default=GOLD_MUN_CSV_PATH)
-    parser.add_argument("--gold-uf", type=Path, default=GOLD_UF_CSV_PATH)
+    parser.add_argument("--silver", type=Path, default=SILVER_PARQUET_PATH)
+    parser.add_argument("--gold-mun", type=Path, default=GOLD_MUN_PARQUET_PATH)
+    parser.add_argument("--gold-uf", type=Path, default=GOLD_UF_PARQUET_PATH)
     parser.add_argument("--relatorio-e1", type=Path, default=RELATORIO_E1_PATH)
     parser.add_argument("--relatorio-e2", type=Path, default=RELATORIO_E2_PATH)
     parser.add_argument("--relatorio-e3", type=Path, default=RELATORIO_E3_PATH)
@@ -662,7 +653,7 @@ def main() -> int:
         gold_dir=args.gold_dir,
         registro_path=args.registro,
         municipios_ref_path=args.municipios_ref,
-        silver_csv_path=args.silver_csv,
+        silver_path=args.silver,
         gold_mun_path=args.gold_mun,
         gold_uf_path=args.gold_uf,
         relatorio_e1_path=args.relatorio_e1,
