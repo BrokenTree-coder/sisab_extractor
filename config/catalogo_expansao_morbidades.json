@@ -1,0 +1,1683 @@
+{
+  "descricao": "Catalogo de expansao de morbidades do SISAB (escopo congenito, perinatal/pre-natal e complicacoes na gravidez/puerperio), validado contra CID-10-CATEGORIAS.CSV, CID-10-SUBCATEGORIAS.CSV e Lista de Morbidade CID-10 do DATASUS (mxcid10lm.htm).",
+  "prefixo_lote": "J",
+  "portal": {
+    "url": "https://sisab.saude.gov.br/paginas/acessoRestrito/relatorio/federal/saude/RelSauProducao.xhtml",
+    "linha": "MUN.CO_MUNICIPIO_IBGE",
+    "coluna": "CID",
+    "unidade_geografica": "brasil"
+  },
+  "periodo": {
+    "inicio": "2013-04",
+    "fim": "2026-10"
+  },
+  "modulos": {
+    "tubg": {
+      "nome": "Tuberculose na Gestante",
+      "tipo": "cid",
+      "bloco": "Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Tuberculose complicando a gravidez, parto e puerperio (par materno de tubc).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O980"
+        }
+      ]
+    },
+    "gong": {
+      "nome": "Gonorreia na Gestante",
+      "tipo": "cid",
+      "bloco": "Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Infeccao gonococica complicando a gravidez, parto e puerperio.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O982"
+        }
+      ]
+    },
+    "istg": {
+      "nome": "Outras ISTs na Gestante",
+      "tipo": "cid",
+      "bloco": "Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Outras infeccoes de transmissao predominantemente sexual (clamidia, tricomoniase etc.) na gravidez.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O983"
+        }
+      ]
+    },
+    "virg": {
+      "nome": "Outras Doencas Virais na Gestante",
+      "tipo": "cid",
+      "bloco": "Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Outras doencas virais complicando a gravidez (ex.: herpes, arboviroses/Zika, HIV quando codificado em O98.5).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O985"
+        }
+      ]
+    },
+    "protg": {
+      "nome": "Doencas por Protozoarios na Gestante",
+      "tipo": "cid",
+      "bloco": "Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Protozooses complicando a gravidez (toxoplasmose, malaria e Chagas maternas; par materno de toxc/malc).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O986"
+        }
+      ]
+    },
+    "infg_outr": {
+      "nome": "Outras Doencas Infecciosas/Parasitarias na Gestante",
+      "tipo": "cid",
+      "bloco": "Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Outras doencas infecciosas e parasitarias maternas (e NE) complicando a gravidez.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O988"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O989"
+        }
+      ]
+    },
+    "teto": {
+      "nome": "Tetano Obstetrico",
+      "tipo": "cid",
+      "bloco": "Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",
+      "lista_morbidade_datasus": "Cap. I | Lista Morb. 013 (A34-A35)",
+      "justificativa": "Tetano obstetrico (par materno direto de tetn A33).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "A34"
+        }
+      ]
+    },
+    "cmvc": {
+      "nome": "Citomegalovirus Congenito",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Infeccao congenita por citomegalovirus (grupo TORCH).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P351"
+        }
+      ]
+    },
+    "herc": {
+      "nome": "Herpes Congenito",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Infeccao congenita por virus do herpes simples (grupo TORCH).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P352"
+        }
+      ]
+    },
+    "hepc": {
+      "nome": "Hepatite Viral Congenita",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Hepatite viral congenita (par congenito direto de hepa O984).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P353"
+        }
+      ]
+    },
+    "virc": {
+      "nome": "Outras Doencas Virais Congenitas",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Outras doencas virais congenitas (e NE), incluindo casos de sindrome congenita do Zika.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P358"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P359"
+        }
+      ]
+    },
+    "tubc": {
+      "nome": "Tuberculose Congenita",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Tuberculose congenita (par congenito direto de tubg O980).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P370"
+        }
+      ]
+    },
+    "listn": {
+      "nome": "Listeriose Neonatal",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Listeriose neonatal disseminada.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P372"
+        }
+      ]
+    },
+    "malc": {
+      "nome": "Malaria Congenita",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Malaria falciparum congenita e outras malarias congenitas.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P373"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P374"
+        }
+      ]
+    },
+    "candn": {
+      "nome": "Candidiase Neonatal",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Candidiase neonatal.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P375"
+        }
+      ]
+    },
+    "infc_outr": {
+      "nome": "Outras Doencas Infecciosas e Parasitarias Congenitas",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Outras doencas infecciosas e parasitarias congenitas especificadas e NE.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P378"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P379"
+        }
+      ]
+    },
+    "sepn": {
+      "nome": "Septicemia Bacteriana do Recem-Nascido",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 250 (P35-P37)",
+      "justificativa": "Sepse bacteriana neonatal (estreptococo B, estafilococo, E. coli, anaerobios e NE).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P36"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P360"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P361"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P362"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P363"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P364"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P365"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P368"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P369"
+        }
+      ]
+    },
+    "onfn": {
+      "nome": "Onfalite do Recem-Nascido",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 251 (P38-P39)",
+      "justificativa": "Onfalite do recem-nascido com ou sem hemorragia leve.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P38"
+        }
+      ]
+    },
+    "infp": {
+      "nome": "Outras Infeccoes Especificas do Periodo Perinatal",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 251 (P38-P39)",
+      "justificativa": "Mastite, conjuntivite, ITU, infeccao de pele neonatais e infeccao intra-amniotica.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P39"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P390"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P391"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P392"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P393"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P394"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P398"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P399"
+        }
+      ]
+    },
+    "pnec": {
+      "nome": "Pneumonia Congenita",
+      "tipo": "cid",
+      "bloco": "Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc)",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 249 (P22-P28)",
+      "justificativa": "Pneumonia congenita (viral, clamidia, estreptococo B, E. coli, outras e NE).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P23"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P230"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P231"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P232"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P233"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P234"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P235"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P236"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P238"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P239"
+        }
+      ]
+    },
+    "preecl": {
+      "nome": "Pre-Eclampsia e Eclampsia",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 237 (O10-O16)",
+      "justificativa": "Hipertensao gestacional com proteinuria significativa (pre-eclampsia) e eclampsia.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O14"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O140"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O141"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O149"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O15"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O150"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O151"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O152"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O159"
+        }
+      ]
+    },
+    "hiptg": {
+      "nome": "Outros Transtornos Hipertensivos na Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 237 (O10-O16)",
+      "justificativa": "Hipertensao pre-existente, edema/proteinuria gestacionais e hipertensao gestacional sem proteinuria.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O10"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O100"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O101"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O102"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O103"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O104"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O109"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O11"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O12"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O120"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O121"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O122"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O13"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O16"
+        }
+      ]
+    },
+    "diabg": {
+      "nome": "Diabetes Mellitus na Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 242 (O20-O29...)",
+      "justificativa": "Diabetes mellitus pre-existente complicando a gravidez e diabetes gestacional (O244).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O24"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O240"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O241"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O242"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O243"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O244"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O249"
+        }
+      ]
+    },
+    "itug": {
+      "nome": "Infeccoes do Trato Geniturinario na Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 242 (O20-O29...)",
+      "justificativa": "Infeccoes renais, vesicais, uretrais, urinarias e genitais na gravidez.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O23"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O230"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O231"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O232"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O233"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O234"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O235"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O239"
+        }
+      ]
+    },
+    "anemg": {
+      "nome": "Anemia na Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Anemia complicando a gravidez, o parto e o puerperio.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O990"
+        }
+      ]
+    },
+    "desng": {
+      "nome": "Desnutricao e Ganho de Peso Insuficiente na Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 242 (O20-O29...)",
+      "justificativa": "Desnutricao na gravidez e ganho de peso insuficiente.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O25"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O261"
+        }
+      ]
+    },
+    "hemg": {
+      "nome": "Hemorragia do Inicio da Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 242 (O20-O29...)",
+      "justificativa": "Ameaca de aborto e outras hemorragias do inicio da gravidez.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O20"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O200"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O208"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O209"
+        }
+      ]
+    },
+    "hiperg": {
+      "nome": "Hiperemese Gravidica e Vomitos Excessivos na Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 242 (O20-O29...)",
+      "justificativa": "Hiperemese gravidica (leve e com disturbio metabolico) e vomitos tardios/complicando a gravidez.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O21"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O210"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O211"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O212"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O218"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O219"
+        }
+      ]
+    },
+    "abesp": {
+      "nome": "Aborto Espontaneo",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 234 (O03)",
+      "justificativa": "Aborto espontaneo (incompleto, completo, com ou sem complicacoes).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O03"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O030"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O031"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O032"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O033"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O034"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O035"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O036"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O037"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O038"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O039"
+        }
+      ]
+    },
+    "infpuer": {
+      "nome": "Infeccoes Puerperais",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Infeccao puerperal, infeccao de incisao cirurgica obstetrica e infeccoes genitourinarias pos-parto.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O85"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O86"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O860"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O861"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O862"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O863"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O864"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O868"
+        }
+      ]
+    },
+    "mastp": {
+      "nome": "Infeccoes Mamarias Associadas ao Parto",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Infeccao do mamilo, abscesso da mama e mastite nao purulenta associadas ao parto.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O91"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O910"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O911"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O912"
+        }
+      ]
+    },
+    "mentg": {
+      "nome": "Transtornos Mentais na Gravidez e Puerperio",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV (244) + Cap. V (112-119)",
+      "justificativa": "Transtornos mentais e do SNC complicando a gravidez e transtornos mentais associados ao puerperio.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O993"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "F53"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "F530"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "F531"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "F538"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "F539"
+        }
+      ]
+    },
+    "doencg_outr": {
+      "nome": "Outras Doencas Maternas Complicando a Gravidez",
+      "tipo": "cid",
+      "bloco": "Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco)",
+      "lista_morbidade_datasus": "Cap. XV | Lista Morb. 244 (O85-O99)",
+      "justificativa": "Doencas hematologicas/imunes, endocrinas, circulatorias, respiratorias, digestivas e de pele na gravidez.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "O991"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O992"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O994"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O995"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O996"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O997"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O998"
+        }
+      ]
+    },
+    "premat": {
+      "nome": "Prematuridade, Baixo Peso e Retardo de Crescimento Fetal",
+      "tipo": "cid",
+      "bloco": "Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 246 (P05-P07)",
+      "justificativa": "Crescimento fetal retardado, desnutricao fetal, gestacao de curta duracao e baixo peso ao nascer.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P05"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P050"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P051"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P052"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P059"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P07"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P070"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P071"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P072"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P073"
+        }
+      ]
+    },
+    "asfixn": {
+      "nome": "Hipoxia Intrauterina e Asfixia ao Nascer",
+      "tipo": "cid",
+      "bloco": "Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 248 (P20-P21)",
+      "justificativa": "Hipoxia intrauterina e asfixia leve, moderada ou grave ao nascer.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P20"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P200"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P201"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P209"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P21"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P210"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P211"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P219"
+        }
+      ]
+    },
+    "hemoln": {
+      "nome": "Doenca Hemolitica do Feto e do Recem-Nascido",
+      "tipo": "cid",
+      "bloco": "Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 252 (P55)",
+      "justificativa": "Isoimunizacao Rh, ABO e outras doencas hemoliticas do feto e RN.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P55"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P550"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P551"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P558"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P559"
+        }
+      ]
+    },
+    "ictern": {
+      "nome": "Ictericia Neonatal",
+      "tipo": "cid",
+      "bloco": "Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 253 (P08, P29, P50-P96)",
+      "justificativa": "Ictericia neonatal por hemolises excessivas, prematuridade e outras causas.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P58"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P580"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P581"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P582"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P583"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P584"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P585"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P588"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P589"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P59"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P590"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P591"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P592"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P593"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P598"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P599"
+        }
+      ]
+    },
+    "nocmat": {
+      "nome": "Exposicao Fetal/Neonatal a Tabaco, Alcool e Drogas Maternas",
+      "tipo": "cid",
+      "bloco": "Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita",
+      "lista_morbidade_datasus": "Cap. XVI | Lista Morb. 245 (P00-P04) + 253",
+      "justificativa": "Feto/RN afetados por fumo, alcool ou drogas de dependencia maternas e abstinencia neonatal.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "P042"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P043"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P044"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "P961"
+        }
+      ]
+    },
+    "hipotc": {
+      "nome": "Hipotireoidismo Congenito e Deficiencia Congenita de Iodo",
+      "tipo": "cid",
+      "bloco": "Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita",
+      "lista_morbidade_datasus": "Cap. IV | Lista Morb. 101-103 (E00-E07)",
+      "justificativa": "Deficiencia congenita de iodo e hipotireoidismo congenito (exclui E03 adquirido; foco na triagem neonatal).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "E00"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "E000"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "E001"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "E002"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "E009"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "E030"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "E031"
+        }
+      ]
+    },
+    "microc": {
+      "nome": "Microcefalia",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XVII | Lista Morb. 255 (Q00-Q04, Q06-Q07)",
+      "justificativa": "Microcefalia (indicador sentinela de vigilancia congenita, ex.: sindrome congenita do Zika).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Q02"
+        }
+      ]
+    },
+    "espbif": {
+      "nome": "Espinha Bifida",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XVII | Lista Morb. 254 (Q05)",
+      "justificativa": "Espinha bifida com e sem hidrocefalia (sensivel a suplementacao de acido folico no pre-natal).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Q05"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q050"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q051"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q052"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q053"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q054"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q055"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q056"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q057"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q058"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q059"
+        }
+      ]
+    },
+    "tuboneur": {
+      "nome": "Anencefalia, Encefalocele e Hidrocefalia Congenita",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XVII | Lista Morb. 255 (Q00-Q04, Q06-Q07)",
+      "justificativa": "Outros defeitos congenitos graves do tubo neural e do sistema nervoso central.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Q00"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q000"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q001"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q002"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q01"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q010"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q011"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q012"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q018"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q019"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q03"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q030"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q031"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q038"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q039"
+        }
+      ]
+    },
+    "fendalp": {
+      "nome": "Fenda Labial e/ou Palatina",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XVII | Lista Morb. 257 (Q35-Q37)",
+      "justificativa": "Fenda palatina, fenda labial e fenda labial com fenda palatina.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Q35"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q351"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q353"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q355"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q357"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q359"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q36"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q360"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q361"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q369"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q37"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q370"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q371"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q372"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q373"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q374"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q375"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q378"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q379"
+        }
+      ]
+    },
+    "sdown": {
+      "nome": "Sindrome de Down",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XVII | Lista Morb. 266 (Q90-Q99)",
+      "justificativa": "Trissomia 21 e Sindrome de Down NE.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Q90"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q900"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q901"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q902"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q909"
+        }
+      ]
+    },
+    "cardc": {
+      "nome": "Malformacoes Congenitas do Coracao",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XVII | Lista Morb. 256 (Q20-Q28)",
+      "justificativa": "Malformacoes congenitas das camaras, septos, valvas e outras malformacoes do coracao.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Q20"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q200"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q201"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q202"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q203"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q204"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q205"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q206"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q208"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q209"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q21"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q210"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q211"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q212"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q213"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q214"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q218"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q219"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q22"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q220"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q221"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q222"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q223"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q224"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q225"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q226"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q228"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q229"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q23"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q230"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q231"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q232"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q233"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q234"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q238"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q239"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q24"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q240"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q241"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q242"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q243"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q244"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q245"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q246"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q248"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Q249"
+        }
+      ]
+    },
+    "grav_ar": {
+      "nome": "Supervisao de Gravidez de Alto Risco",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XXI | Lista Morb. 294 (Z34-Z36)",
+      "justificativa": "Acompanhamento pre-natal de gravidez de alto risco (historia obstetrica, idade extrema, risco social).",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Z35"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z350"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z351"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z352"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z353"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z354"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z355"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z356"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z357"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z358"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z359"
+        }
+      ]
+    },
+    "rastr_pn": {
+      "nome": "Rastreamento Pre-Natal e Achados Anormais Antenatais",
+      "tipo": "cid",
+      "bloco": "Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal",
+      "lista_morbidade_datasus": "Cap. XXI (294) + Cap. XV (242)",
+      "justificativa": "Rastreamento pre-natal (ultrassom, isoimunizacao, genetico) e achados anormais antenatais da mae.",
+      "codigos": [
+        {
+          "sistema": "CID",
+          "codigo": "Z36"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z360"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z361"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z362"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z363"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z364"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z365"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z368"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "Z369"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O28"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O280"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O281"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O282"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O283"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O284"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O285"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O288"
+        },
+        {
+          "sistema": "CID",
+          "codigo": "O289"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+modulo,origem,nome,bloco,qtd_cids_catalogo,qtd_cids_com_registro,total_2013_2026,total_recente_2022_2026,cid_principal,total_cid_principal
+grav_ar,expansao,Supervisao de Gravidez de Alto Risco,Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,11,11,4689519,3840431,Z35,2725767
+rastr_pn,expansao,Rastreamento Pre-Natal e Achados Anormais Antenatais,Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,18,18,2155389,1235745,Z36,1269128
+diabg,expansao,Diabetes Mellitus na Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),7,7,837161,729323,O24,298325
+hiptg,expansao,Outros Transtornos Hipertensivos na Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),14,14,461092,341516,O13,226635
+sdown,expansao,Sindrome de Down,Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,5,5,407170,306645,Q90,285808
+hipotc,expansao,Hipotireoidismo Congenito e Deficiencia Congenita de Iodo,Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita,7,7,317679,198175,E031,208959
+itug,expansao,Infeccoes do Trato Geniturinario na Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),8,8,306181,201201,O234,212744
+abesp,expansao,Aborto Espontaneo,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),11,11,286003,210936,O03,176958
+hemg,expansao,Hemorragia do Inicio da Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),4,4,222943,152837,O200,134901
+hiperg,expansao,Hiperemese Gravidica e Vomitos Excessivos na Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),6,6,215081,154742,O210,108675
+cardc,expansao,Malformacoes Congenitas do Coracao,Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,46,46,190809,149630,Q211,58915
+premat,expansao,"Prematuridade, Baixo Peso e Retardo de Crescimento Fetal",Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita,10,10,168625,133982,P073,71258
+ictern,expansao,Ictericia Neonatal,Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita,16,16,120191,84014,P599,68394
+sifc,atual,Sifilis Congenita,Atual (ja coletado),10,10,117828,80855,A50,64127
+preecl,expansao,Pre-Eclampsia e Eclampsia,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),9,9,117774,81500,O149,64881
+microc,expansao,Microcefalia,Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,1,1,103651,74382,Q02,103651
+mastp,expansao,Infeccoes Mamarias Associadas ao Parto,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),4,4,90190,55970,O912,73176
+sifg,atual,Sifilis em Gestante,Atual (ja coletado),1,1,86406,64147,O981,86406
+anemg,expansao,Anemia na Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),1,1,81099,52494,O990,81099
+infpuer,expansao,Infeccoes Puerperais,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),8,8,70350,41036,O862,27614
+infp,expansao,Outras Infeccoes Especificas do Periodo Perinatal,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),8,8,58464,34693,P390,35494
+espbif,expansao,Espinha Bifida,Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,11,11,57049,41614,Q05,20946
+fendalp,expansao,Fenda Labial e/ou Palatina,Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,19,19,48820,32765,Q35,8261
+mentg,expansao,Transtornos Mentais na Gravidez e Puerperio,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),6,6,47767,38552,F53,12741
+toxc,atual,Toxoplasmose Congenita,Atual (ja coletado),1,1,31299,23403,P371,31299
+tuboneur,expansao,"Anencefalia, Encefalocele e Hidrocefalia Congenita",Bloco 5 - Malformacoes congenitas sentinelas e rastreamento/alto risco pre-natal,15,15,30532,21118,Q039,9648
+doencg_outr,expansao,Outras Doencas Maternas Complicando a Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),7,7,26650,18658,O998,11350
+asfixn,expansao,Hipoxia Intrauterina e Asfixia ao Nascer,Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita,8,8,21537,14119,P21,4465
+desng,expansao,Desnutricao e Ganho de Peso Insuficiente na Gravidez,Bloco 3 - Morbidades clinicas e obstetricas na gravidez e puerperio (pre-natal e alto risco),2,2,17577,9653,O261,11142
+protg,expansao,Doencas por Protozoarios na Gestante,"Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",1,1,11908,11061,O986,11908
+candn,expansao,Candidiase Neonatal,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),1,1,11513,6623,P375,11513
+herc,expansao,Herpes Congenito,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),1,1,10042,7484,P352,10042
+onfn,expansao,Onfalite do Recem-Nascido,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),1,1,7222,4816,P38,7222
+src,atual,Sindrome da Rubeola Congenita,Atual (ja coletado),1,1,4657,3229,P350,4657
+pnec,expansao,Pneumonia Congenita,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),10,10,4429,2213,P23,2693
+cmvc,expansao,Citomegalovirus Congenito,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),1,1,3173,2279,P351,3173
+gong,expansao,Gonorreia na Gestante,"Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",1,1,3091,1924,O982,3091
+infg_outr,expansao,Outras Doencas Infecciosas/Parasitarias na Gestante,"Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",2,2,2214,1504,O989,1344
+hemoln,expansao,Doenca Hemolitica do Feto e do Recem-Nascido,Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita,5,5,1707,1260,P550,520
+nocmat,expansao,"Exposicao Fetal/Neonatal a Tabaco, Alcool e Drogas Maternas",Bloco 4 - Afeccoes perinatais/neonatais nao-infecciosas e triagem congenita,4,4,1375,1104,P044,727
+hepa,atual,Hepatites Virais,Atual (ja coletado),1,1,1297,902,O984,1297
+virc,expansao,Outras Doencas Virais Congenitas,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),2,2,1206,700,P359,936
+infc_outr,expansao,Outras Doencas Infecciosas e Parasitarias Congenitas,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),2,2,1161,794,P379,990
+sepn,expansao,Septicemia Bacteriana do Recem-Nascido,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),9,9,1110,716,P36,377
+virg,expansao,Outras Doencas Virais na Gestante,"Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",1,1,1110,849,O985,1110
+istg,expansao,Outras ISTs na Gestante,"Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",1,1,785,507,O983,785
+teto,expansao,Tetano Obstetrico,"Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",1,1,751,240,A34,751
+tubg,expansao,Tuberculose na Gestante,"Bloco 1 - Infecciosas complicando a gravidez, parto e puerperio (espelho de sifg/hepa)",1,1,738,526,O980,738
+tubc,expansao,Tuberculose Congenita,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),1,1,313,181,P370,313
+hepc,expansao,Hepatite Viral Congenita,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),1,1,192,110,P353,192
+tetn,atual,Tetano Neonatal,Atual (ja coletado),1,1,167,53,A33,167
+malc,expansao,Malaria Congenita,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),2,2,152,64,P373,101
+listn,expansao,Listeriose Neonatal,Bloco 2 - Infecciosas congenitas e especificas do periodo perinatal (espelho de src/toxc/sifc),1,1,10,2,P372,10

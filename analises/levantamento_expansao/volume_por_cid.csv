@@ -1,0 +1,327 @@
+codigo_cid,modulo,origem,descricao_cid,total_2013_2026,total_recente_2022_2026,blocos_com_dados
+Z35,grav_ar,expansao,Supervisão de gravidez de alto risco,2725767,2388762,13
+Z36,rastr_pn,expansao,"Rastreamento (""screening"") pré-natal",1269128,789648,13
+Z359,grav_ar,expansao,Supervisão não especificada de gravidez de alto risco,1202064,905374,14
+Z369,rastr_pn,expansao,Rastreamento pré-natal não especificado,535191,232096,14
+Z358,grav_ar,expansao,Supervisão de outras gravidezes de alto risco,405287,295425,14
+O24,diabg,expansao,Diabetes mellitus na gravidez,298325,260427,13
+Z368,rastr_pn,expansao,Outros rastreamentos pré-natais,288448,177262,14
+Q90,sdown,expansao,Síndrome de Down,285808,224865,13
+O13,hiptg,expansao,Hipertensão gestacional [induzida pela gravidez] sem proteinúria significativa,226635,173222,14
+O234,itug,expansao,Infecção não especificada do trato urinário na gravidez,212744,141023,14
+E031,hipotc,expansao,Hipotireoidismo congênito sem bócio,208959,137930,14
+O244,diabg,expansao,Diabetes mellitus que surge durante a gravidez,191048,173662,14
+O03,abesp,expansao,Aborto espontâneo,176958,137176,14
+O200,hemg,expansao,Ameaça de aborto,134901,87295,14
+O249,diabg,expansao,"Diabetes mellitus na gravidez, não especificado",120827,99522,14
+O210,hiperg,expansao,Hiperêmese gravídica leve,108675,77357,14
+Q02,microc,expansao,Microcefalia,103651,74382,13
+O241,diabg,expansao,"Diabetes mellitus pré-existente, não-insulino-dependente",102887,85975,14
+Q909,sdown,expansao,Síndrome de Down não especificada,102887,67159,14
+O243,diabg,expansao,"Diabetes mellitus pré-existente, não especificado",95274,86766,14
+E030,hipotc,expansao,Hipotireoidismo congênito com bócio difuso,92843,54446,14
+Z351,grav_ar,expansao,Supervisão de gravidez com história de aborto,91337,67463,14
+Z350,grav_ar,expansao,Supervisão de gravidez com história de esterilidade,88322,65386,14
+O981,sifg,atual,"Sífilis complicando a gravidez, o parto e o puerpério",86406,64147,13
+O990,anemg,expansao,"Anemia complicando a gravidez, o parto e o puerpério",81099,52494,14
+O912,mastp,expansao,Mastite não purulenta associada ao parto,73176,45611,14
+P073,premat,expansao,Outros recém-nascidos de pré-termo,71258,59191,13
+P599,ictern,expansao,Icterícia neonatal não especificada,68394,47743,14
+O149,preecl,expansao,Pré-eclâmpsia não especificada,64881,45653,13
+A50,sifc,atual,Sífilis congênita,64127,43186,13
+O100,hiptg,expansao,"Hipertensão essencial pré-existente complicando a gravidez, o parto e o puerpério",62734,47072,14
+O16,hiptg,expansao,Hipertensão materna não especificada,60415,45770,14
+Q211,cardc,expansao,Comunicação interatrial,58915,46411,13
+O039,abesp,expansao,"Aborto espontâneo - completo ou não especificado, sem complicações",51276,38278,14
+Z354,grav_ar,expansao,Supervisão de gravidez com grande multiparidade,47293,32971,14
+O219,hiperg,expansao,"Vômitos da gravidez, não especificados",46764,33992,14
+O23,itug,expansao,Infecções do trato geniturinário na gravidez,42711,30420,13
+O20,hemg,expansao,Hemorragia do início da gravidez,40737,30840,13
+O21,hiperg,expansao,Vômitos excessivos na gravidez,39772,28998,13
+O209,hemg,expansao,"Hemorragia do início da gravidez, não especificada",36994,26475,14
+P390,infp,expansao,Mastite infecciosa neonatal,35494,21148,14
+Z353,grav_ar,expansao,Supervisão de gravidez com história de assistência pré-natal insuficiente,34694,20992,14
+O120,hiptg,expansao,Edema gestacional,34257,22789,14
+Z357,grav_ar,expansao,Supervisão de gravidez de alto risco devido a problemas sociais,32143,24236,14
+Q210,cardc,expansao,Comunicação interventricular,31891,23951,14
+P371,toxc,atual,Toxoplasmose congênita,31299,23403,14
+Z356,grav_ar,expansao,Supervisão de primigesta muito jovem,30920,20408,14
+A509,sifc,atual,Sífilis congênita não especificada,29284,20322,13
+O240,diabg,expansao,"Diabetes mellitus pré-existente, insulino-dependente",28023,22333,13
+O862,infpuer,expansao,Infecção das vias urinárias subseqüentes ao parto,27614,13847,14
+O14,preecl,expansao,Hipertensão gestacional [induzida pela gravidez] com proteinúria significativa,25726,17758,13
+O10,hiptg,expansao,"Hipertensão pré-existente complicando a gravidez, o parto e o puerpério",25653,18960,13
+Z352,grav_ar,expansao,Supervisão de gravidez com outros antecedentes de procriação problemática,23931,13686,13
+Z360,rastr_pn,expansao,Rastreamento de anomalias cromossômicas,23900,14193,14
+P59,ictern,expansao,Icterícia neonatal devida a outras causas e às não especificadas,23242,16937,13
+Q05,espbif,expansao,Espinha bífida,20946,16083,13
+O034,abesp,expansao,"Aborto espontâneo - incompleto, sem complicações",19715,13495,14
+O109,hiptg,expansao,"Hipertensão pré-existente não especificada, complicando a gravidez, o parto e o puerpério",17474,13957,13
+P050,premat,expansao,Recém-nascido de baixo peso para a idade gestacional,16874,11210,13
+P07,premat,expansao,Transtornos relacionados com a gestação de curta duração e peso baixo ao nascer não classificados em outra parte,16836,13462,13
+Q213,cardc,expansao,Tetralogia de Fallot,15462,11848,13
+P071,premat,expansao,Outros recém-nascidos de peso baixo,15263,11742,13
+O860,infpuer,expansao,Infecção da incisão cirúrgica de origem obstétrica,14590,10171,14
+O235,itug,expansao,Infecções do trato genital na gravidez,13445,8188,13
+O038,abesp,expansao,"Aborto espontâneo - completo ou não especificado, com outras complicações ou com complicações não especificadas",13295,9617,14
+O85,infpuer,expansao,Infecção puerperal,12956,7528,14
+F53,mentg,expansao,"Transtornos mentais e comportamentais associados ao puerpério, não classificados em outra parte",12741,10142,13
+O140,preecl,expansao,Pré-eclâmpsia moderada,12101,8055,13
+O986,protg,expansao,"Doenças causadas por protozoários complicando a gravidez, o parto e o puerpério",11908,11061,13
+Q900,sdown,expansao,"Trissomia 21, não-disjunção meiótica",11703,8788,14
+P375,candn,expansao,Candidíase neonatal,11513,6623,13
+Q21,cardc,expansao,Malformações congênitas dos septos cardíacos,11480,9784,13
+O998,doencg_outr,expansao,"Outras doenças e afecções especificadas complicando a gravidez, o parto e o puerpério",11350,7590,13
+P391,infp,expansao,Conjuntivite e dacriocistite neonatais,11247,7731,13
+O261,desng,expansao,Ganho de peso insuficiente na gravidez,11142,6269,13
+P05,premat,expansao,Crescimento fetal retardado e desnutrição fetal,10904,8211,13
+O11,hiptg,expansao,Distúrbio hipertensivo pré-existente com proteinúria superposta,10874,4672,13
+P590,ictern,expansao,Icterícia neonatal associada ao parto prematuro,10688,7264,14
+Q059,espbif,expansao,Espinha bífida não especificada,10577,7678,13
+O231,itug,expansao,Infecções da bexiga na gravidez,10455,6134,13
+O208,hemg,expansao,Outras hemorragias do início da gravidez,10311,8227,13
+P051,premat,expansao,Pequeno para a idade gestacional,10228,8710,13
+O993,mentg,expansao,"Transtornos mentais e doenças do sistema nervoso complicando a gravidez, o parto e o puerpério",10139,8497,13
+P352,herc,expansao,Infecção congênita por vírus do herpes [simples],10042,7484,14
+P059,premat,expansao,Retardo não especificado do crescimento fetal,9887,7524,13
+Q039,tuboneur,expansao,Hidrocefalia congênita não especificada,9648,6496,14
+O239,itug,expansao,Outras infecções e as não especificadas do trato urinário na gravidez,9623,5868,14
+Q03,tuboneur,expansao,Hidrocefalia congênita,9532,7522,13
+O211,hiperg,expansao,Hiperêmese gravídica com distúrbio metabólico,9364,6507,14
+O911,mastp,expansao,Abscesso da mama associada ao parto,9104,5560,13
+E00,hipotc,expansao,Síndrome de deficiência congênita de iodo,9029,3150,13
+O233,itug,expansao,Infecções de outras partes do trato urinário na gravidez,8757,5806,13
+Q052,espbif,expansao,Espinha bífida lombar com hidrocefalia,8634,5761,13
+F539,mentg,expansao,"Transtorno mental e comportamental associado ao puerpério, não especificado",8606,7017,13
+P070,premat,expansao,Recém-nascido com peso muito baixo,8362,6510,14
+Q35,fendalp,expansao,Fenda palatina,8261,5560,13
+P072,premat,expansao,Imaturidade extrema,7962,6687,13
+P393,infp,expansao,Infecção neonatal do trato urinário,7936,4336,13
+Z363,rastr_pn,expansao,Rastreamento pré-natal de malformações por ultrassom e outros meios físicos,7825,5206,13
+Z355,grav_ar,expansao,Supervisão de primigesta idosa,7761,5728,13
+O230,itug,expansao,Infecções do rim na gravidez,7602,3270,14
+O12,hiptg,expansao,"Edema e proteinúria gestacionais [induzidos pela gravidez], sem hipertensão",7417,4822,13
+Q24,cardc,expansao,Outras malformações congênitas do coração,7313,6004,13
+O86,infpuer,expansao,Outras infecções puerperais,7303,5125,13
+Q249,cardc,expansao,Malformação não especificada do coração,7228,5974,13
+P38,onfn,expansao,Onfalite do recém-nascido com ou sem hemorragia leve,7222,4816,13
+F530,mentg,expansao,Transtornos mentais e comportamentais leves associados ao puerpério não classificados em outra parte,7141,5392,14
+F538,mentg,expansao,Outros transtornos mentais e comportamentais associados ao puerpério não classificados em outra parte,6921,5866,13
+O030,abesp,expansao,"Aborto espontâneo - incompleto, complicado por infecção do trato genital ou dos órgãos pélvicos",6819,2516,14
+O91,mastp,expansao,Infecções mamárias associadas ao parto,6763,4064,13
+O218,hiperg,expansao,Outras formas de vômitos complicando a gravidez,6669,5104,14
+Q37,fendalp,expansao,Fenda labial com fenda palatina,6590,4830,13
+Z365,rastr_pn,expansao,Rastreamento pré-natal de isoimunização,6587,3172,13
+Z364,rastr_pn,expansao,Rastreamento pré-natal do retardo de crescimento do feto por ultrassom e outros métodos físicos,6552,3934,14
+O25,desng,expansao,Desnutrição na gravidez,6435,3384,13
+O992,doencg_outr,expansao,"Doenças endócrinas, nutricionais e metabólicas complicando a gravidez, o parto e o puerpério",6324,4913,13
+O141,preecl,expansao,Pré-eclâmpsia grave,5892,4186,14
+Q219,cardc,expansao,Malformação congênita não especificada de septo cardíaco,5777,4753,13
+A502,sifc,atual,Sífilis congênita precoce não especificada,5661,3916,13
+P598,ictern,expansao,Icterícia neonatal devida a outras causas especificadas,5657,4056,14
+A506,sifc,atual,Sífilis congênita tardia latente,5466,4262,14
+Q902,sdown,expansao,"Trissomia 21, translocação",5296,4766,13
+O101,hiptg,expansao,"Doença cardíaca hipertensiva pré-existente complicando a gravidez, o parto e o puerpério",5276,3340,13
+Q209,cardc,expansao,Malformação congênita não especificada das câmaras e das comunicações cardíacas,5276,3972,13
+O033,abesp,expansao,"Aborto espontâneo - incompleto, com outras complicações ou com complicações não especificadas",4820,3611,14
+Q20,cardc,expansao,Malformações congênitas das câmaras e das comunicações cardíacas,4769,3771,13
+O28,rastr_pn,expansao,"Achados anormais do rastreamento [""screening""] antenatal da mãe",4760,3332,13
+P350,src,atual,Síndrome da rubéola congênita,4657,3229,14
+Q359,fendalp,expansao,Fenda palatina não especificada,4615,3176,13
+Q221,cardc,expansao,Estenose congênita da valva pulmonar,4489,3306,13
+P21,asfixn,expansao,Asfixia ao nascer,4465,3513,13
+Q379,fendalp,expansao,"Fenda do palato com fenda labial unilateral, não especificada",4458,3173,13
+O868,infpuer,expansao,Outras infecções puerperais especificadas,4388,2270,14
+Q351,fendalp,expansao,Fenda do palato duro,4269,2402,13
+Q050,espbif,expansao,Espinha bífida cervical com hidrocefalia,4176,3185,13
+Q240,cardc,expansao,Dextrocardia,4157,3374,14
+Q054,espbif,expansao,"Espinha bífida não especificada, com hidrocefalia",4127,2910,13
+Q212,cardc,expansao,Comunicação atrioventricular,4078,3170,13
+P20,asfixn,expansao,Hipóxia intra-uterina,3987,1946,13
+A507,sifc,atual,Sífilis congênita tardia não especificada,3967,2900,13
+O036,abesp,expansao,"Aborto espontâneo - completo ou não especificado, complicado por hemorragia excessiva ou tardia",3886,1805,13
+O212,hiperg,expansao,Vômitos tardios da gravidez,3837,2784,13
+O150,preecl,expansao,Eclâmpsia na gravidez,3734,2365,13
+P219,asfixn,expansao,"Asfixia ao nascer, não especificada",3598,2598,13
+P209,asfixn,expansao,Hipóxia intra-uterina não especificada,3559,2038,13
+O035,abesp,expansao,"Aborto espontâneo - completo ou não especificado, complicado por infecções do trato genital ou dos órgãos pélvicos",3456,1834,13
+O031,abesp,expansao,"Aborto espontâneo - incompleto, complicado por hemorragia excessiva ou tardia",3439,1315,14
+O289,rastr_pn,expansao,"Achados anormais do rastreamento [""screening""] antenatal da mãe, não especificados",3419,1630,13
+Q057,espbif,expansao,"Espinha bífida lombar, sem hidrocefalia",3369,2318,13
+O104,hiptg,expansao,"Hipertensão secundária pré-existente complicando a gravidez, o parto e o puerpério",3354,2352,13
+E000,hipotc,expansao,Síndrome da deficiência congênita de iodo do tipo neurológico,3277,1328,13
+Q378,fendalp,expansao,"Fenda do palato com fenda labial bilateral, não especificada",3273,2410,13
+A500,sifc,atual,Sífilis congênita precoce sintomática,3270,2277,14
+P589,ictern,expansao,Icterícia neonatal devida a hemólise excessiva não especificada,3199,2042,13
+Q000,tuboneur,expansao,Anencefalia,3184,1783,14
+P351,cmvc,expansao,Infecção congênita por citomegalovirus,3173,2279,13
+Q245,cardc,expansao,Malformações dos vasos coronários,3117,2689,13
+O982,gong,expansao,"Gonorréia complicando a gravidez, o parto e o puerpério",3091,1924,13
+P593,ictern,expansao,Icterícia neonatal devida a inibidores do leite materno,2831,1985,13
+Q248,cardc,expansao,Outras malformações congênitas especificadas do coração,2756,2247,13
+O995,doencg_outr,expansao,"Doenças do aparelho respiratório complicando a gravidez, o parto e o puerpério",2735,2085,13
+P23,pnec,expansao,Pneumonia congênita,2693,1199,13
+Q218,cardc,expansao,Outras malformações congênitas dos septos cardíacos,2689,2382,13
+Q053,espbif,expansao,Espinha bífida sacra com hidrocefalia,2567,1897,13
+A505,sifc,atual,Outras formas tardias e sintomáticas da sífilis congênita,2515,1802,13
+P210,asfixn,expansao,Asfixia grave ao nascer,2458,1767,13
+Q36,fendalp,expansao,Fenda labial,2448,1872,13
+Q225,cardc,expansao,Anomalia de Ebstein,2441,1934,13
+O994,doencg_outr,expansao,"Doenças do aparelho circulatório complicando a gravidez, o parto e o puerpério",2435,1494,13
+Q355,fendalp,expansao,Fenda do palato duro com fenda do palato mole,2380,1550,13
+A501,sifc,atual,"Sífilis congênita precoce, forma latente",2368,1541,13
+Q038,tuboneur,expansao,Outra hidrocefalia congênita,2324,1540,13
+O152,preecl,expansao,Eclâmpsia no puerpério,2292,1444,13
+P39,infp,expansao,Outras infecções específicas do período perinatal,2265,700,13
+P201,asfixn,expansao,Hipóxia intra-uterina diagnosticada durante o trabalho de parto e o parto,2260,1380,13
+F531,mentg,expansao,Transtornos mentais e comportamentais graves associados ao puerpério não classificados em outra parte,2219,1638,13
+O103,hiptg,expansao,"Doença cardíaca e renal hipertensiva pré-existente complicando a gravidez, o parto e o puerpério",2217,1505,13
+O283,rastr_pn,expansao,"Achados ultrassonográficos anormais do rastreamento [""screening""] antenatal da mãe",2186,1361,14
+Q370,fendalp,expansao,Fenda do palato duro com fenda labial bilateral,2095,1011,13
+Z362,rastr_pn,expansao,Outros rastreamentos pré-natais por amniocentese,2058,1277,13
+Q353,fendalp,expansao,Fenda do palato mole,2057,1483,13
+O121,hiptg,expansao,Proteinúria gestacional,1895,1343,13
+O15,preecl,expansao,Eclâmpsia,1890,1192,13
+Q233,cardc,expansao,Insuficiência mitral congênita,1807,1261,13
+O037,abesp,expansao,"Aborto espontâneo - completo ou não especificado, complicado por embolia",1795,1004,13
+Q208,cardc,expansao,Outras malformações congênitas das câmaras e das comunicações cardíacas,1744,1325,13
+O997,doencg_outr,expansao,"Doenças da pele e do tecido subcutâneo complicando a gravidez, o parto e o puerpério",1710,1105,13
+Q371,fendalp,expansao,Fenda do palato duro com fenda labial unilateral,1704,919,13
+Z361,rastr_pn,expansao,Rastreamento pré-natal de taxa elevada de alfa-fetoproteínas,1670,707,13
+E009,hipotc,expansao,"Síndrome da deficiência congênita de iodo, não especificada",1574,539,14
+O864,infpuer,expansao,Febre de origem desconhecida subseqüente ao parto,1562,980,13
+Q375,fendalp,expansao,Fenda dos palatos duro e mole com fenda labial unilateral,1552,980,14
+O102,hiptg,expansao,"Doença renal hipertensiva pré-existente complicando a gravidez, o parto e o puerpério",1531,947,13
+E001,hipotc,expansao,Síndrome da deficiência congênita de iodo do tipo mixedematoso,1521,570,13
+Q901,sdown,expansao,"Trissomia 21, mosaicismo (não-disjunção mitótica)",1476,1067,13
+Q369,fendalp,expansao,Fenda labial unilateral,1399,1013,13
+Q230,cardc,expansao,Estenose congênita da valva aórtica,1377,974,14
+Q357,fendalp,expansao,Fenda da úvula,1377,910,14
+O122,hiptg,expansao,Edema gestacional com proteinúria,1360,765,14
+O989,infg_outr,expansao,"Doenças infecciosas e parasitárias maternas, não especificadas, complicando a gravidez, o parto e o puerpério",1344,870,14
+O984,hepa,atual,"Hepatite viral complicando a gravidez, o parto e o puerpério",1297,902,13
+P58,ictern,expansao,Icterícia neonatal devida a outras hemólises excessivas,1271,864,13
+P592,ictern,expansao,Icterícia neonatal de outras lesões hepatocelulares e das não especificadas,1267,799,13
+O863,infpuer,expansao,Outras infecções das vias genitourinárias subseqüentes ao parto,1238,732,13
+Q01,tuboneur,expansao,Encefalocele,1224,770,13
+Q058,espbif,expansao,"Espinha bífida sacra, sem hidrocefalia",1183,701,13
+O910,mastp,expansao,Infecção do mamilo associada ao parto,1147,735,14
+Q00,tuboneur,expansao,Anencefalia e malformações similares,1133,619,12
+O985,virg,expansao,"Outras doenças virais complicando a gravidez, o parto e o puerpério",1110,849,13
+Q231,cardc,expansao,Insuficiência congênita da valva aórtica,1106,818,12
+O996,doencg_outr,expansao,"Doenças do aparelho digestivo complicando a gravidez, o parto e o puerpério",1096,750,13
+Q23,cardc,expansao,Malformações congênitas das valvas aórtica e mitral,1095,892,13
+P591,ictern,expansao,Síndrome da bile espessa,1083,779,13
+Q220,cardc,expansao,Atresia da valva pulmonar,1060,784,13
+P052,premat,expansao,Desnutrição fetal sem menção de peso e comprimento baixos para a idade gestacional,1051,735,13
+O280,rastr_pn,expansao,"Achados hematológicos anormais do rastreamento [""screening""] antenatal da mãe",1050,471,13
+Q246,cardc,expansao,Bloqueio congênito do coração,1014,683,13
+O991,doencg_outr,expansao,"Outras doenças do sangue e dos órgãos hematopoéticos e alguns transtornos que comprometem o sistema imunológico, complicando a gravidez, o parto e o puerpério",1000,721,13
+Q239,cardc,expansao,Malformação congênita não especificada das valvas aórtica e mitral,998,791,13
+Q374,fendalp,expansao,Fenda dos palatos duro e mole com fenda labial bilateral,994,649,13
+P379,infc_outr,expansao,Doença infecciosa ou parasitária congênita não especificada,990,665,13
+Q031,tuboneur,expansao,Atresia das fendas de Luschka e do forâmen de Magendie,990,715,13
+P359,virc,expansao,Doença viral congênita não especificada,936,465,13
+P211,asfixn,expansao,Asfixia leve ou moderada ao nascer,894,703,13
+A504,sifc,atual,Neurossífilis congênita tardia [neurossífilis juvenil],890,503,13
+P394,infp,expansao,Infecção neonatal da pele,871,446,13
+O988,infg_outr,expansao,"Outras doenças infecciosas e parasitárias maternas complicando a gravidez, o parto e o puerpério",870,634,13
+O232,itug,expansao,Infecções da uretra na gravidez,844,492,13
+O983,istg,expansao,"Outras infecções em que a via de transmissão é predominantemente sexual, complicando a gravidez, o parto e o puerpério",785,507,13
+O242,diabg,expansao,"Diabetes mellitus pré-existente, relacionado com a desnutrição",777,638,13
+Q051,espbif,expansao,Espinha bífida torácica com hidrocefalia,765,594,12
+Q200,cardc,expansao,Tronco arterial comum,753,451,13
+A34,teto,expansao,Tétano obstétrico,751,240,13
+O980,tubg,expansao,"Tuberculose complicando a gravidez, o parto e o puerpério",738,526,14
+P044,nocmat,expansao,Feto e recém-nascido afetados pelo uso de drogas que causam dependência pela mãe,727,608,13
+O281,rastr_pn,expansao,"Achados bioquímicos anormais do rastreamento [""screening""] antenatal da mãe",724,372,13
+O288,rastr_pn,expansao,"Outros achados anormais do rastreamento [""screening""] antenatal da mãe",711,431,13
+Q234,cardc,expansao,Síndrome do coração esquerdo hipoplásico,708,498,13
+O282,rastr_pn,expansao,"Achados citológicos anormais do rastreamento [""screening""] antenatal da mãe",704,381,13
+O159,preecl,expansao,Eclâmpsia não especificada quanto ao período,702,461,14
+O861,infpuer,expansao,Outras infecções dos órgãos genitais subseqüentes ao parto,699,383,13
+Q203,cardc,expansao,Comunicação ventrículo-atrial discordante,677,515,12
+P585,ictern,expansao,Icterícia neonatal devida à deglutação de sangue materno,646,362,13
+P230,pnec,expansao,Pneumonia congênita devida a agente viral,636,370,14
+Q22,cardc,expansao,Malformações congênitas das valvas pulmonar e tricúspide,635,492,13
+Q012,tuboneur,expansao,Encefalocele occipital,589,450,12
+Q201,cardc,expansao,Ventrículo direito com dupla via de saída,586,462,12
+Q238,cardc,expansao,Outras malformações congênitas das valvas aórtica e mitral,585,527,12
+P583,ictern,expansao,Icterícia neonatal devida a policitemia,584,323,13
+P239,pnec,expansao,Pneumonia congênita não especificada,581,340,13
+O151,preecl,expansao,Eclâmpsia no trabalho de parto,556,386,14
+O032,abesp,expansao,"Aborto espontâneo - incompleto, complicado por embolia",544,285,13
+Q019,tuboneur,expansao,Encefalocele não especificada,529,319,13
+P550,hemoln,expansao,Isoimunização Rh do feto e do recém-nascido,520,379,13
+Q244,cardc,expansao,Estenose subaórtica congênita,511,405,12
+Q224,cardc,expansao,Estenose congênita da valva tricúspide,488,425,13
+Q205,cardc,expansao,Comunicação átrio-ventricular discordante,483,323,13
+Q360,fendalp,expansao,Fenda labial bilateral,483,259,13
+P55,hemoln,expansao,Doença hemolítica do feto e do recém-nascido,482,326,13
+E002,hipotc,expansao,Síndrome da deficiência congênita de iodo do tipo misto,476,212,13
+Q030,tuboneur,expansao,Malformações do aqueduto de Sylvius,462,366,14
+Q229,cardc,expansao,Malformação congênita não especificada da valva tricúspide,455,362,12
+Q055,espbif,expansao,"Espinha bífida cervical, sem hidrocefalia",436,316,12
+P399,infp,expansao,Infecção própria do período perinatal não especificada,416,203,13
+Q241,cardc,expansao,Levocardia,413,288,12
+Q361,fendalp,expansao,Fenda labial mediana,389,262,12
+P559,hemoln,expansao,Doença hemolítica não especificada do feto e do recém-nascido,383,282,13
+P36,sepn,expansao,Septicemia bacteriana do recém-nascido,377,219,12
+P369,sepn,expansao,Septicemia bacteriana não especificada do recém-nascido,344,238,12
+P582,ictern,expansao,Icterícia neonatal devida a infecção,335,215,13
+P581,ictern,expansao,Icterícia neonatal devida a sangramento,327,254,13
+Q222,cardc,expansao,Insuficiência congênita da valva pulmonar,326,229,12
+P200,asfixn,expansao,Hipóxia intra-uterina diagnosticada antes do início do trabalho de parto,316,174,13
+P588,ictern,expansao,Icterícia neonatal devida a outras hemólises excessivas especificadas,314,197,13
+P370,tubc,expansao,Tuberculose congênita,313,181,13
+Q228,cardc,expansao,Outras malformações congênitas da valva tricúspide,308,238,12
+O285,rastr_pn,expansao,"Achados cromossômicos e genéticos anormais do rastreamento [""screening""] antenatal da mãe",298,178,13
+A503,sifc,atual,Oculopatia sifilítica congênita tardia,280,146,13
+P580,ictern,expansao,Icterícia neonatal devida a contusões,275,155,13
+P358,virc,expansao,Outras doenças virais congênitas,270,235,13
+Q056,espbif,expansao,"Espinha bífida torácica, sem hidrocefalia",269,171,13
+Q204,cardc,expansao,Ventrículo com dupla via de entrada,266,192,12
+Q232,cardc,expansao,Estenose mitral congênita,266,176,13
+Q010,tuboneur,expansao,Encefalocele frontal,255,145,13
+Q372,fendalp,expansao,Fenda do palato mole com fenda labial bilateral,241,158,12
+P961,nocmat,expansao,Sintomas de abstinência neonatal de drogas utilizadas pela mãe,239,193,12
+Q373,fendalp,expansao,Fenda do palato mole com fenda labial unilateral,235,148,13
+P368,sepn,expansao,Outras septicemias bacterianas do recém-nascido,231,171,12
+Q214,cardc,expansao,Comunicação aortopulmonar,227,164,12
+P551,hemoln,expansao,Isoimunização ABO do feto e do recém-nascido,224,191,12
+P042,nocmat,expansao,Feto e recém-nascido afetados pelo uso de fumo pela mãe,223,169,12
+Q223,cardc,expansao,Outras malformações congênitas da valva pulmonar,210,159,11
+Q018,tuboneur,expansao,Encefalocele de outras localizações,208,118,13
+Q226,cardc,expansao,Síndrome do coração direito hipoplásico,207,154,12
+Q001,tuboneur,expansao,Craniorraquisquise,200,132,12
+Q202,cardc,expansao,Ventrículo esquerdo com dupla via de saída,193,118,13
+P353,hepc,expansao,Hepatite viral congênita,192,110,13
+P043,nocmat,expansao,Feto e recém-nascido afetados pelo uso de álcool pela mãe,186,134,13
+P398,infp,expansao,Outras infecções especificadas próprias do período perinatal,184,102,13
+Q243,cardc,expansao,Estenose do infundíbulo pulmonar,180,123,12
+O284,rastr_pn,expansao,"Achados radiológicos anormais do rastreamento [""screening""] antenatal da mãe",178,94,13
+P378,infc_outr,expansao,Outras doenças infecciosas e parasitárias congênitas especificadas,171,129,13
+A33,tetn,atual,Tétano do recém-nascido [neonatal],167,53,13
+P236,pnec,expansao,Pneumonia congênita devida a outros agentes bacterianos,165,106,12
+Q242,cardc,expansao,Cor triatriatum,153,122,13
+Q206,cardc,expansao,Isomerismo dos apêndices atriais,140,109,11
+Q011,tuboneur,expansao,Encefalocele nasofrontal,138,96,12
+Q002,tuboneur,expansao,Iniencefalia,116,47,12
+P238,pnec,expansao,Pneumonia congênita devida a outros organismos,105,76,12
+P373,malc,expansao,Malária falciparum congênita,101,44,13
+P558,hemoln,expansao,Outras doenças hemolíticas do feto e do recém-nascido,98,82,11
+P360,sepn,expansao,Septicemia do recém-nascido devida a estreptococo do grupo B,96,39,13
+P233,pnec,expansao,Pneumonia congênita devida a estreptococo do grupo B,83,44,13
+P584,ictern,expansao,Icterícia neonatal devida a drogas ou toxinas transmitidas pela mãe ou administradas ao recém-nascido,78,39,13
+P231,pnec,expansao,Pneumonia congênita devida a Clamídia,73,32,12
+P374,malc,expansao,Outras malárias congênitas,51,20,12
+P392,infp,expansao,Infecção intra-amniótica do feto não classificada em outra parte,51,27,13
+P232,pnec,expansao,Pneumonia congênita devida a estafilococo,44,24,9
+P361,sepn,expansao,Septicemia do recém-nascido devida a outros estreptococos e aos não especificados,31,27,9
+P235,pnec,expansao,Pneumonia congênita devida a Pseudomonas,28,15,11
+P234,pnec,expansao,Pneumonia congênita devida a Escherichia coli,21,7,8
+P363,sepn,expansao,Septicemia do recém-nascido devida a outros estafilococos e aos não especificados,13,9,7
+P362,sepn,expansao,Septicemia do recém-nascido devida ao Stafilococcus aureus,11,9,5
+P372,listn,expansao,Listeriose neonatal (disseminada),10,2,8
+P365,sepn,expansao,Septicemia do recém-nascido devida a anaeróbios,4,2,4
+P364,sepn,expansao,Septicemia do recém-nascido devida a Escherichia coli,3,2,2
