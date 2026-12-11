@@ -10,10 +10,16 @@ O que este script verifica:
                             * SINASC / SIM : por fonte e ano
                             * SINAN        : por agravo e ano
                             * IBGE/SIDRA   : por tabela e ano
-                            * SISAB        : por tema e ano (e soma de valor)
+                            * SISAB        : por tema (alinhado ao relatorio_e2_silver.json)
                             * SISPRENATAL  : por arquivo (bronze.sisprenatal_raw)
   K4. Chave territorial  -> % de linhas com municipio existente em silver.municipio + excecoes
   K5. Senha fora do git  -> git grep -i por credencial atribuida no repositorio (so vazia passa)
+
+Decisao de formato (.py em vez de .sql puro):
+  Escolhido script unico em Python porque K3 precisa ler manifestos JSON/CSV
+  do disco para comparar automaticamente com o banco, K5 executa git grep no
+  repositorio, e a checagem dinamica em information_schema evita falhas
+  enquanto tabelas de outras fontes ainda estiverem sendo criadas.
 
 Conexao com PostgreSQL:
   Usa as variaveis padrao de ambiente do libpq (PGHOST, PGPORT, PGDATABASE,

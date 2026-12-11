@@ -63,6 +63,8 @@ CREATE INDEX IF NOT EXISTS idx_sisab_raw_lote_competencia
 -- Tabela longa padronizada, espelhando silver_sisab_valor.parquet (etapa E2),
 -- com cod_municipio CHAR(6) referenciando silver.municipio.
 --
+-- Decisao de linhagem: id_bronze e id_carga sao NOT NULL para garantir
+-- rastreabilidade obrigatoria (controle.carga -> bronze.sisab_raw -> silver).
 -- Relacao bronze -> silver e 1:N (nao ha UNIQUE em id_bronze), pois uma
 -- unica linha municipal do CSV bruto pode gerar varias medidas (ex.: 10
 -- subcodigos CID em sifc ou 22 condicoes em condicao).
