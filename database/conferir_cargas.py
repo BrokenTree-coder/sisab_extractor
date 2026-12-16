@@ -1,7 +1,6 @@
 """Conferencia das cargas no banco SOFIA (verificacoes K1 a K5).
 
-STATUS: Rascunho (K0 - semana 1, 10/12) para alinhamento do time.
-        Sera finalizado e executado no servidor na semana 2 (17/12).
+STATUS: Versao final (Semana 2) para conferencia das cargas no servidor SOFIA.
 
 O que este script verifica:
   K1. Cargas fechadas    -> status em controle.carga (nenhuma iniciada/falhou sem explicacao)
@@ -22,10 +21,10 @@ Decisao de formato (.py em vez de .sql puro):
   enquanto tabelas de outras fontes ainda estiverem sendo criadas.
 
 Conexao com PostgreSQL:
-  Usa as variaveis padrao do libpq (PGHOST, PGPORT, PGDATABASE, PGUSER e
-  PGPASSWORD), com fallback automatico para as variaveis do projeto
-  (SOFIA_DB_HOST, SOFIA_DB_PORT, SOFIA_DB_NAME, SOFIA_DB_USER e
-  SOFIA_DB_PASSWORD), ou --dsn. Nunca gravar credenciais neste arquivo ou no Git.
+  Prioridade: --dsn -> SOFIA_DB_URL / DATABASE_URL (util com tunel) ->
+  variaveis libpq (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD) ->
+  variaveis do projeto (SOFIA_DB_HOST, SOFIA_DB_PORT, SOFIA_DB_NAME,
+  SOFIA_DB_USER, SOFIA_DB_PASSWORD). Nunca gravar credenciais no Git.
   Suporta automaticamente psycopg (v3) ou psycopg2.
 
 Exemplos de uso:
@@ -38,7 +37,9 @@ Exemplos de uso:
   # Rodar todas as verificacoes (K1..K5) contra o servidor PostgreSQL
   python database/conferir_cargas.py \\
       --manifesto SISAB=data/silver/relatorio_e2_silver.json \\
-      --saida-json conferencia_cargas.json
+      --manifesto SINAN=pipeline_sofia/sinan/relatorios/etl_sinan/carga/manifesto_k3_sinan.csv \\
+      --saida-json conferencia_cargas.json \\
+      --saida-md conferencia_cargas.md
 """
 from __future__ import annotations
 
@@ -321,6 +322,15 @@ MAPA_ENV_CONEXAO: tuple[tuple[str, str, str], ...] = (
 )
 
 
+def _resolver_dsn(dsn: str | None = None, env: Mapping[str, str] | None = None) -> str | None:
+    """Resolve URL/DSN PostgreSQL via --dsn, SOFIA_DB_URL ou DATABASE_URL."""
+    origem = os.environ if env is None else env
+    candidato = (dsn or "").strip()
+    if not candidato:
+        candidato = (origem.get("SOFIA_DB_URL") or origem.get("DATABASE_URL") or "").strip()
+    return candidato or None
+
+
 def _resolver_parametros_conexao(env: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Resolve parametros de conexao priorizando PG* com fallback para SOFIA_DB_*."""
     origem = os.environ if env is None else env
@@ -335,21 +345,22 @@ def _resolver_parametros_conexao(env: Mapping[str, str] | None = None) -> dict[s
 
 
 def conectar_postgres(dsn: str | None = None) -> Any:
-    """Abre conexao com PostgreSQL usando psycopg (v3) ou psycopg2 (PG* ou SOFIA_DB_*)."""
+    """Abre conexao com PostgreSQL usando psycopg (v3) ou psycopg2 (URL, PG* ou SOFIA_DB_*)."""
     driver_erro: list[str] = []
-    kwargs = {} if dsn else _resolver_parametros_conexao()
+    dsn_efetivo = _resolver_dsn(dsn)
+    kwargs = {} if dsn_efetivo else _resolver_parametros_conexao()
 
     try:
         import psycopg  # type: ignore[import-not-found]
 
-        return psycopg.connect(dsn) if dsn else psycopg.connect(**kwargs)
+        return psycopg.connect(dsn_efetivo) if dsn_efetivo else psycopg.connect(**kwargs)
     except ImportError as exc:
         driver_erro.append(f"psycopg: {exc}")
 
     try:
         import psycopg2  # type: ignore[import-not-found]
 
-        return psycopg2.connect(dsn) if dsn else psycopg2.connect(**kwargs)
+        return psycopg2.connect(dsn_efetivo) if dsn_efetivo else psycopg2.connect(**kwargs)
     except ImportError as exc:
         driver_erro.append(f"psycopg2: {exc}")
 
@@ -1065,7 +1076,7 @@ def verificar_k5_senha_fora_do_git(repo_dir: Path) -> dict[str, Any]:
 
 def imprimir_plano() -> None:
     print("=====================================================================")
-    print("SOFIA - RASCUNHO DA CONFERENCIA DE CARGAS (K0 -> K1 a K5)")
+    print("SOFIA - CONFERENCIA DE CARGAS (K1 a K5)")
     print("=====================================================================")
     print()
     print("Verificacoes previstas para a conferencia no servidor (quinta 17/12):")
@@ -1101,6 +1112,238 @@ def imprimir_plano() -> None:
         print(f"  - {alvo.nome:<56} [{alvo.responsavel}]")
         if alvo.observacao:
             print(f"      obs: {alvo.observacao}")
+
+
+# =====================================================================
+# RESUMO EM MARKDOWN (OPCIONAL --saida-md, 1 LINHA POR BASE)
+# =====================================================================
+
+FONTE_POR_PREFIXO_ALVO_K4: tuple[tuple[str, str], ...] = (
+    ("silver.nascimento", "SINASC"),
+    ("silver.obito", "SIM"),
+    ("silver.notificacao", "SINAN"),
+    ("silver.ibge_valor", "IBGE"),
+    ("silver.sisab_valor", "SISAB"),
+    ("bronze.sisprenatal_raw", "SISPRENATAL"),
+    ("silver.sisprenatal_", "SISPRENATAL"),
+)
+
+
+def _fonte_do_alvo_k4(nome_alvo: str) -> str | None:
+    for prefixo, fonte in FONTE_POR_PREFIXO_ALVO_K4:
+        if nome_alvo.startswith(prefixo):
+            return fonte
+    return None
+
+
+def _fmt_int(n: int | None) -> str:
+    if n is None:
+        return "-"
+    return f"{n:,}".replace(",", ".")
+
+
+def gerar_resumo_markdown(relatorio: dict[str, Any]) -> str:
+    """Condensa o relatorio K1..K5 em um resumo Markdown (1 linha por base + pendencias)."""
+    por_codigo = {r["codigo"]: r for r in relatorio.get("resultados", [])}
+    k1 = por_codigo.get("K1")
+    k2 = por_codigo.get("K2")
+    k3 = por_codigo.get("K3")
+    k4 = por_codigo.get("K4")
+    k5 = por_codigo.get("K5")
+
+    linhas: list[str] = [
+        "# Conferencia de Cargas - Banco SOFIA (K1 a K5)",
+        "",
+        f"- **Gerado em (UTC):** `{relatorio.get('gerado_em_utc', '')}`",
+        f"- **Checks executados:** `{', '.join(relatorio.get('checks_executados', []))}`",
+        f"- **Status geral:** **{str(relatorio.get('status_geral', '')).upper()}**",
+        "",
+        "## Resumo por base",
+        "",
+        "| Base | Responsavel | K1 (Cargas) | K2 (Linhas) | K3 (Banco x ETL) | K4 (Territorio) | Linhas no banco |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- | ---: |",
+    ]
+
+    diferencas: list[tuple[str, str, str, str]] = []
+
+    for alvo_k3 in ALVOS_K3:
+        fonte = alvo_k3.fonte
+        resp = alvo_k3.responsavel
+
+        # K1 por fonte
+        txt_k1 = "-"
+        if k1:
+            if k1["status"] == "pendente":
+                txt_k1 = "pendente"
+            else:
+                det1 = k1.get("detalhes", {})
+                status_f = [
+                    r for r in det1.get("por_fonte_status", []) if str(r.get("fonte", "")).upper() == fonte
+                ]
+                sem_exp = [
+                    r for r in det1.get("sem_explicacao", []) if str(r.get("fonte", "")).upper() == fonte
+                ]
+                com_exp = [
+                    r for r in det1.get("com_explicacao", []) if str(r.get("fonte", "")).upper() == fonte
+                ]
+                if not status_f:
+                    txt_k1 = "sem cargas"
+                    diferencas.append((fonte, "K1", "Nenhuma carga registrada em controle.carga.", resp))
+                elif sem_exp:
+                    txt_k1 = f"REPROVADO ({len(sem_exp)} s/ obs)"
+                    diferencas.append(
+                        (
+                            fonte,
+                            "K1",
+                            f"{len(sem_exp)} carga(s) em 'iniciada'/'falhou' sem observacao.",
+                            resp,
+                        )
+                    )
+                elif com_exp:
+                    txt_k1 = f"atencao ({len(com_exp)} c/ obs)"
+                    diferencas.append(
+                        (
+                            fonte,
+                            "K1",
+                            f"{len(com_exp)} carga(s) em 'iniciada'/'falhou' com observacao para revisao.",
+                            resp,
+                        )
+                    )
+                else:
+                    total_c = sum(int(r["qtd"]) for r in status_f)
+                    txt_k1 = f"OK ({_fmt_int(total_c)})"
+
+        # K2 por fonte
+        txt_k2 = "-"
+        if k2:
+            if k2["status"] == "pendente":
+                txt_k2 = "pendente"
+            else:
+                det2 = k2.get("detalhes", {})
+                div_sem = [
+                    r
+                    for r in det2.get("divergencias_sem_explicacao", [])
+                    if str(r.get("fonte", "")).upper() == fonte
+                ]
+                div_com = [
+                    r
+                    for r in det2.get("divergencias_com_explicacao", [])
+                    if str(r.get("fonte", "")).upper() == fonte
+                ]
+                div_br = [
+                    r
+                    for r in det2.get("divergencias_controle_vs_bronze", [])
+                    if str(r.get("fonte", "")).upper() == fonte
+                ]
+                if div_sem or div_br:
+                    txt_k2 = f"REPROVADO ({len(div_sem) + len(div_br)} div)"
+                    diferencas.append(
+                        (
+                            fonte,
+                            "K2",
+                            f"{len(div_sem)} divergencia(s) origem x carregadas e "
+                            f"{len(div_br)} divergencia(s) controle x bronze.",
+                            resp,
+                        )
+                    )
+                elif div_com:
+                    txt_k2 = f"atencao ({len(div_com)} c/ obs)"
+                else:
+                    txt_k2 = "OK"
+
+        # K3 por fonte
+        txt_k3 = "-"
+        linhas_banco_fonte: int | None = None
+        if k3:
+            item_k3 = next(
+                (
+                    f
+                    for f in k3.get("detalhes", {}).get("fontes", [])
+                    if str(f.get("fonte", "")).upper() == fonte
+                ),
+                None,
+            )
+            if item_k3 is not None:
+                linhas_banco_fonte = item_k3.get("total_linhas_banco")
+                st3 = item_k3.get("status", "pendente")
+                if st3 == "aprovado":
+                    txt_k3 = f"OK ({_fmt_int(item_k3.get('chaves_comparadas'))} chaves)"
+                elif st3 == "reprovado":
+                    n_div = len(item_k3.get("divergencias", []))
+                    txt_k3 = f"REPROVADO ({n_div} div)"
+                    diferencas.append(
+                        (
+                            fonte,
+                            "K3",
+                            f"{n_div} chave(s) divergente(s) entre banco "
+                            f"({_fmt_int(item_k3.get('total_linhas_banco'))}) e manifesto ETL "
+                            f"({_fmt_int(item_k3.get('total_linhas_etl'))}).",
+                            resp,
+                        )
+                    )
+                else:
+                    txt_k3 = "pendente"
+                    diferencas.append((fonte, "K3", str(item_k3.get("motivo", "Pendente.")), resp))
+
+        # K4 por fonte (pode ter 1 ou 2 alvos por fonte)
+        txt_k4 = "-"
+        if k4:
+            if k4["status"] == "pendente" and not k4.get("detalhes", {}).get("alvos"):
+                txt_k4 = "pendente"
+            else:
+                alvos_f = [
+                    a
+                    for a in k4.get("detalhes", {}).get("alvos", [])
+                    if _fonte_do_alvo_k4(str(a.get("alvo", ""))) == fonte
+                ]
+                avaliados_f = [a for a in alvos_f if a.get("status") != "pendente"]
+                if not avaliados_f:
+                    txt_k4 = "pendente"
+                else:
+                    min_pct_pre = min(float(a["pct_valido_sobre_preenchidos"]) for a in avaliados_f)
+                    max_inv = sum(int(a["linhas_invalidas"]) for a in avaliados_f)
+                    max_nul = sum(int(a["linhas_nulas"]) for a in avaliados_f)
+                    if max_inv > 0:
+                        txt_k4 = f"REPROVADO ({min_pct_pre:.2f}%)"
+                        diferencas.append(
+                            (
+                                fonte,
+                                "K4",
+                                f"{_fmt_int(max_inv)} linha(s) com municipio fora de silver.municipio.",
+                                resp,
+                            )
+                        )
+                    elif max_nul > 0:
+                        txt_k4 = f"atencao ({min_pct_pre:.2f}%, {_fmt_int(max_nul)} nulos)"
+                    else:
+                        txt_k4 = "OK (100%)"
+
+        linhas.append(
+            f"| **{fonte}** | {resp} | {txt_k1} | {txt_k2} | {txt_k3} | {txt_k4} | {_fmt_int(linhas_banco_fonte)} |"
+        )
+
+    if k5:
+        linhas.extend(
+            [
+                "",
+                "## K5 - Senha fora do Git",
+                "",
+                f"- **Status:** **{str(k5['status']).upper()}** - {k5['resumo']}",
+            ]
+        )
+        if k5["status"] != "aprovado":
+            diferencas.append(("REPOSITORIO", "K5", str(k5["resumo"]), "Time"))
+
+    linhas.extend(["", "## Diferencas e pendencias encontradas", ""])
+    if diferencas:
+        linhas.append("| Base | Check | Descricao | Responsavel | Data |")
+        linhas.append("| :--- | :---: | :--- | :--- | :---: |")
+        for base, chk, desc, resp in diferencas:
+            linhas.append(f"| {base} | {chk} | {desc} | {resp} | a definir |")
+    else:
+        linhas.append("Nenhuma divergencia ou pendencia encontrada.")
+
+    return "\n".join(linhas) + "\n"
 
 
 # =====================================================================
@@ -1143,7 +1386,7 @@ def parse_args() -> argparse.Namespace:
         "--dsn",
         type=str,
         default=None,
-        help="DSN PostgreSQL opcional (preferir variaveis PG* ou SOFIA_DB_*)",
+        help="URL/DSN PostgreSQL opcional (preferir SOFIA_DB_URL, PG* ou SOFIA_DB_*)",
     )
     parser.add_argument(
         "--manifesto",
@@ -1168,6 +1411,12 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help="salva o relatorio estruturado completo em arquivo JSON",
+    )
+    parser.add_argument(
+        "--saida-md",
+        type=Path,
+        default=None,
+        help="salva resumo condensado em Markdown (1 linha por base + pendencias)",
     )
     return parser.parse_args()
 
@@ -1237,6 +1486,14 @@ def main() -> int:
             encoding="utf-8",
         )
         print(f"relatorio json salvo em: {args.saida_json}")
+
+    if args.saida_md is not None:
+        args.saida_md.parent.mkdir(parents=True, exist_ok=True)
+        args.saida_md.write_text(
+            gerar_resumo_markdown(relatorio),
+            encoding="utf-8",
+        )
+        print(f"resumo markdown salvo em: {args.saida_md}")
 
     return 1 if status_geral == "reprovado" else 0
 
