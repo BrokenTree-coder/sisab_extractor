@@ -22,8 +22,10 @@ Decisao de formato (.py em vez de .sql puro):
   enquanto tabelas de outras fontes ainda estiverem sendo criadas.
 
 Conexao com PostgreSQL:
-  Usa as variaveis padrao de ambiente do libpq (PGHOST, PGPORT, PGDATABASE,
-  PGUSER e PGPASSWORD) ou --dsn. Nunca gravar credenciais neste arquivo ou no Git.
+  Usa as variaveis padrao do libpq (PGHOST, PGPORT, PGDATABASE, PGUSER e
+  PGPASSWORD), com fallback automatico para as variaveis do projeto
+  (SOFIA_DB_HOST, SOFIA_DB_PORT, SOFIA_DB_NAME, SOFIA_DB_USER e
+  SOFIA_DB_PASSWORD), ou --dsn. Nunca gravar credenciais neste arquivo ou no Git.
   Suporta automaticamente psycopg (v3) ou psycopg2.
 
 Exemplos de uso:
@@ -47,6 +49,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,13 +67,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # =====================================================================
 
 # Mapeamento fonte (controle.carga.fonte) -> tabela bronze correspondente (K2).
-# PENDENTE: confirmar nomes finais das tabelas bronze de SINAN (Edson) e IBGE (Luisa).
+# PENDENTE: confirmar nome final da tabela bronze do IBGE (Luisa).
+# SINAN: tabela unica bronze.sinan_raw para todos os agravos (confirmado pelo Edson).
 TABELAS_BRONZE_POR_FONTE: dict[str, tuple[str, str]] = {
     "SINASC": ("bronze", "sinasc_raw"),
     "SIM": ("bronze", "sim_raw"),
     "SISAB": ("bronze", "sisab_raw"),
     "SISPRENATAL": ("bronze", "sisprenatal_raw"),
-    # "SINAN": ("bronze", "sinan_raw"),       # PENDENTE (Edson): tabela unica ou 1 por agravo?
+    "SINAN": ("bronze", "sinan_raw"),
     # "IBGE":  ("bronze", "ibge_raw"),        # PENDENTE (Luisa): usa controle.carga / bronze?
 }
 
@@ -127,15 +131,15 @@ ALVOS_K3: list[AlvoK3] = [
         schema="silver",
         tabela="notificacao",
         sql_contagem="""
-            SELECT agravo::text || ':' || COALESCE(ano::text, 'SEM_ANO') AS chave,
+            SELECT agravo::text || ':' || COALESCE(ano_arquivo::text, 'SEM_ANO') AS chave,
                    COUNT(*)::bigint AS linhas
             FROM silver.notificacao
             GROUP BY 1
             ORDER BY 1
         """,
         pendente_alinhamento=(
-            "PENDENTE (Edson): confirmar nome final da tabela (silver.notificacao?), "
-            "colunas de agravo/ano e formato do manifesto do ETL SINAN"
+            "Manifesto: relatorios/etl_sinan/carga/manifesto_k3_sinan.csv (agravo,ano,linhas), "
+            "gravado pelo pipeline_sofia/sinan/etl/e6_carregar.py"
         ),
     ),
     AlvoK3(
@@ -202,6 +206,9 @@ class AlvoK4:
     tabela: str
     expr_municipio: str
     observacao: str = ""
+    coluna_status: str | None = None
+    valor_status_valido: str = "valido"
+    expr_codigo_bruto: str | None = None
 
 
 ALVOS_K4: list[AlvoK4] = [
@@ -262,12 +269,32 @@ ALVOS_K4: list[AlvoK4] = [
         observacao="Proposta para janeiro; ignorado automaticamente enquanto a tabela nao existir",
     ),
     AlvoK4(
-        nome="silver.notificacao (cod_municipio_residencia)",
+        nome="silver.notificacao (mun_res)",
         responsavel="Edson",
         schema="silver",
         tabela="notificacao",
-        expr_municipio="cod_municipio_residencia",
-        observacao="PENDENTE (Edson): confirmar nome exato da tabela e coluna de municipio",
+        expr_municipio="mun_res",
+        observacao=(
+            "Municipio de residencia; mun_res tem FK para silver.municipio (codigo invalido entra "
+            "nulo com motivo em status_mun_res e valor original em id_mn_resi)"
+        ),
+        coluna_status="status_mun_res",
+        valor_status_valido="valido",
+        expr_codigo_bruto="NULLIF(TRIM(id_mn_resi), '')",
+    ),
+    AlvoK4(
+        nome="silver.notificacao (mun_not)",
+        responsavel="Edson",
+        schema="silver",
+        tabela="notificacao",
+        expr_municipio="mun_not",
+        observacao=(
+            "Municipio de notificacao; mun_not tem FK para silver.municipio (codigo invalido entra "
+            "nulo com motivo em status_mun_not e valor original em id_municip)"
+        ),
+        coluna_status="status_mun_not",
+        valor_status_valido="valido",
+        expr_codigo_bruto="NULLIF(TRIM(id_municip), '')",
     ),
     AlvoK4(
         nome="silver.ibge_valor (cod_municipio)",
@@ -285,34 +312,44 @@ ALVOS_K4: list[AlvoK4] = [
 # =====================================================================
 
 
+MAPA_ENV_CONEXAO: tuple[tuple[str, str, str], ...] = (
+    ("PGHOST", "SOFIA_DB_HOST", "host"),
+    ("PGPORT", "SOFIA_DB_PORT", "port"),
+    ("PGDATABASE", "SOFIA_DB_NAME", "dbname"),
+    ("PGUSER", "SOFIA_DB_USER", "user"),
+    ("PGPASSWORD", "SOFIA_DB_PASSWORD", "password"),
+)
+
+
+def _resolver_parametros_conexao(env: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """Resolve parametros de conexao priorizando PG* com fallback para SOFIA_DB_*."""
+    origem = os.environ if env is None else env
+    kwargs: dict[str, Any] = {}
+    for var_pg, var_sofia, param in MAPA_ENV_CONEXAO:
+        val = origem.get(var_pg)
+        if not val:
+            val = origem.get(var_sofia)
+        if val:
+            kwargs[param] = val
+    return kwargs
+
+
 def conectar_postgres(dsn: str | None = None) -> Any:
-    """Abre conexao com PostgreSQL usando psycopg (v3) ou psycopg2 e variaveis PG*."""
+    """Abre conexao com PostgreSQL usando psycopg (v3) ou psycopg2 (PG* ou SOFIA_DB_*)."""
     driver_erro: list[str] = []
+    kwargs = {} if dsn else _resolver_parametros_conexao()
 
     try:
         import psycopg  # type: ignore[import-not-found]
 
-        return psycopg.connect(dsn) if dsn else psycopg.connect()
+        return psycopg.connect(dsn) if dsn else psycopg.connect(**kwargs)
     except ImportError as exc:
         driver_erro.append(f"psycopg: {exc}")
 
     try:
         import psycopg2  # type: ignore[import-not-found]
 
-        if dsn:
-            return psycopg2.connect(dsn)
-        kwargs: dict[str, Any] = {}
-        for env_var, param in (
-            ("PGHOST", "host"),
-            ("PGPORT", "port"),
-            ("PGDATABASE", "dbname"),
-            ("PGUSER", "user"),
-            ("PGPASSWORD", "password"),
-        ):
-            val = os.environ.get(env_var)
-            if val:
-                kwargs[param] = val
-        return psycopg2.connect(**kwargs)
+        return psycopg2.connect(dsn) if dsn else psycopg2.connect(**kwargs)
     except ImportError as exc:
         driver_erro.append(f"psycopg2: {exc}")
 
@@ -819,6 +856,41 @@ def verificar_k4_chave_territorial(conn: Any, limite_excecoes: int = 50) -> dict
                 """,
                 (limite_excecoes,),
             )
+
+            distribuicao_status: list[dict[str, Any]] | None = None
+            excecoes_status: list[dict[str, Any]] | None = None
+            if alvo.coluna_status:
+                distribuicao_status = executar_consulta_dict(
+                    conn,
+                    f"""
+                    SELECT COALESCE({alvo.coluna_status}::text, 'SEM_STATUS') AS status,
+                           COUNT(*)::bigint AS qtd_linhas
+                    FROM {alvo.schema}.{alvo.tabela}
+                    GROUP BY 1
+                    ORDER BY qtd_linhas DESC, status
+                    """,
+                )
+                if alvo.expr_codigo_bruto:
+                    excecoes_status = executar_consulta_dict(
+                        conn,
+                        f"""
+                        WITH base AS (
+                            SELECT COALESCE({alvo.coluna_status}::text, 'SEM_STATUS') AS status,
+                                   ({alvo.expr_codigo_bruto})::text AS cod_bruto
+                            FROM {alvo.schema}.{alvo.tabela}
+                            WHERE COALESCE({alvo.coluna_status}::text, '') <> %s
+                        )
+                        SELECT status,
+                               cod_bruto AS cod_municipio_original,
+                               COUNT(*)::bigint AS qtd_linhas
+                        FROM base
+                        WHERE cod_bruto IS NOT NULL
+                        GROUP BY 1, 2
+                        ORDER BY qtd_linhas DESC, status, cod_municipio_original
+                        LIMIT %s
+                        """,
+                        (alvo.valor_status_valido, limite_excecoes),
+                    )
         except Exception as exc:  # noqa: BLE001
             resultados.append(
                 {
@@ -849,22 +921,32 @@ def verificar_k4_chave_territorial(conn: Any, limite_excecoes: int = 50) -> dict
         else:
             status_alvo = "aprovado"
 
-        resultados.append(
-            {
-                "alvo": alvo.nome,
-                "responsavel": alvo.responsavel,
-                "status": status_alvo,
-                "total_linhas": total,
-                "linhas_com_municipio": preenchidos,
-                "linhas_validas": validos,
-                "linhas_nulas": nulos,
-                "linhas_invalidas": invalidos,
-                "pct_valido_sobre_preenchidos": pct_preenchidos,
-                "pct_valido_sobre_total": pct_total,
-                "excecoes": excecoes,
-                "observacao": alvo.observacao,
-            }
-        )
+        item_resultado: dict[str, Any] = {
+            "alvo": alvo.nome,
+            "responsavel": alvo.responsavel,
+            "status": status_alvo,
+            "total_linhas": total,
+            "linhas_com_municipio": preenchidos,
+            "linhas_validas": validos,
+            "linhas_nulas": nulos,
+            "linhas_invalidas": invalidos,
+            "pct_valido_sobre_preenchidos": pct_preenchidos,
+            "pct_valido_sobre_total": pct_total,
+            "excecoes": excecoes,
+            "observacao": alvo.observacao,
+        }
+        if alvo.coluna_status and distribuicao_status is not None:
+            item_resultado["coluna_status"] = alvo.coluna_status
+            item_resultado["linhas_status_nao_valido"] = sum(
+                int(r["qtd_linhas"])
+                for r in distribuicao_status
+                if r["status"] != alvo.valor_status_valido
+            )
+            item_resultado["distribuicao_status"] = distribuicao_status
+            if excecoes_status is not None:
+                item_resultado["excecoes_status"] = excecoes_status
+
+        resultados.append(item_resultado)
 
     avaliados = [r for r in resultados if r["status"] != "pendente"]
     if houve_invalidos:
@@ -1061,7 +1143,7 @@ def parse_args() -> argparse.Namespace:
         "--dsn",
         type=str,
         default=None,
-        help="DSN PostgreSQL opcional (preferir variaveis PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD)",
+        help="DSN PostgreSQL opcional (preferir variaveis PG* ou SOFIA_DB_*)",
     )
     parser.add_argument(
         "--manifesto",

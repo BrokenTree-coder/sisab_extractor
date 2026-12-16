@@ -1,6 +1,6 @@
 # Extrator e Pipeline ETL do SISAB (Produção em Saúde)
 
-Coletor automatizado em Python + Playwright com **arquitetura modular por estratégia de extração** e pipeline ETL (`E1`–`E5`, em **Parquet** como formato principal) para extração, padronização, agregação, validação e relato da série histórica de atendimentos individuais por município no portal **SISAB (Sistema de Informação em Saúde para a Atenção Básica)**, do Ministério da Saúde, alinhado à arquitetura do projeto **Rede SOFIA (`pipeline_sofia/sisab/`)**.
+Coletor automatizado em Python + Playwright com **arquitetura modular por estratégia de extração** e pipeline ETL (`E1`–`E6`, em **Parquet** como formato principal e carga via `COPY` no PostgreSQL) para extração, padronização, agregação, validação, relato e carga da série histórica de atendimentos individuais por município no portal **SISAB (Sistema de Informação em Saúde para a Atenção Básica)**, do Ministério da Saúde, alinhado à arquitetura do projeto **Rede SOFIA (`pipeline_sofia/sisab/`)**.
 
 ---
 
@@ -54,6 +54,7 @@ sisab_extractor/
 │   ├── e3_agregar.py                        # E3: silver -> gold_sisab_municipio_ano.parquet e gold_sisab_uf_ano.parquet
 │   ├── e4_validar.py                        # E4: validacoes V1, V2, V4 (ibge), V5 e V6 (opcional)
 │   ├── e5_relatar.py                        # E5: manifesto json da execucao e mapa de cobertura
+│   ├── e6_carregar.py                       # E6: carga bronze + silver via COPY no PostgreSQL e conferencia gold
 │   └── rodar_etl.py                         # orquestrador unico das etapas E1 a E5
 ├── data/
 │   ├── checkpoint.db                        # estado local do coletor (ignorado no git)
@@ -91,6 +92,7 @@ sisab_extractor/
 └── tests/
     ├── conftest.py
     ├── test_e2_padronizar.py                # testes da E2 (CID, Condicao, milhar, erros, Parquet/CSV)
+    ├── test_e6_carregar.py                  # testes da E6 (conexao, COPY bronze/silver, idempotencia, gold)
     ├── test_extratores_e_auditor.py         # testes de catalogos, estrategias, auditor e prefixos de lote
     └── test_pipeline_cid_e_condicao.py      # teste de integracao E1..E5 misturando CID + Condicao
 ```
@@ -155,7 +157,7 @@ Contribuição da Letícia para extração das 22 condições avaliadas na Aten�
 
 ---
 
-## 4. Pipeline ETL (`E1` a `E5`) e Validações (`V1` a `V6`)
+## 4. Pipeline ETL (`E1` a `E6`) e Validações (`V1` a `V6`)
 
 O pipeline segue o desenho padrão do `pipeline_sofia`, usando **Apache Parquet (compressão `zstd`) como formato principal** nas camadas `silver` e `gold` (com flag `--csv` opcional quando for necessário exportar cópias em CSV).
 
@@ -166,6 +168,7 @@ O pipeline segue o desenho padrão do `pipeline_sofia`, usando **Apache Parquet 
 | **E3** | `etl/e3_agregar.py` | `data/silver/silver_sisab_valor.parquet` | `data/gold/gold_sisab_municipio_ano.parquet`, `data/gold/gold_sisab_uf_ano.parquet`, `data/gold/relatorio_e3_gold.json` | Agrega a `silver` em painéis anuais largos e valida conservação exata das somas (`silver == gold_mun == gold_uf`). Módulos `cid` agregam subcódigos no `tema` (ex.: `sifc`); módulos `condicao` abrem uma coluna por condição (`condicao_pre_natal`, `condicao_puerperio_ate_42_dias`, ...). |
 | **E4** | `etl/e4_validar.py` | `bronze`, `silver`, `gold` + `referencias/municipios_ibge.csv` | `data/gold/relatorio_e4_validacao.json`, `data/gold/cobertura_v5_por_tema.csv` | Executa `V1`, `V2`, `V4`, `V5` e `V6` (opcional) lendo a `silver` em streaming colunar. Na primeira execução, baixa os 5.571 municípios oficiais do IBGE se ausentes. |
 | **E5** | `etl/e5_relatar.py` | Relatórios `E1`–`E4`, `bronze`, `silver`, `gold` | `data/gold/manifestos/manifesto_YYYYMMDD_HHMMSS.json`, `data/gold/mapa_cobertura_uf_ano.csv`, `data/gold/mapa_cobertura_sisab.md` | Gera manifesto consolidado (commit Git, versões do ambiente, hashes `sha256`, resultados e falhas) e os mapas de cobertura temporal e territorial. |
+| **E6** | `etl/e6_carregar.py` | `data/bronze/`, `silver_sisab_valor.parquet`, `gold_sisab_*.parquet` | Tabelas `controle.carga`, `bronze.sisab_raw`, `silver.sisab_valor` + log `registro/carga_sisab_<timestamp>.json` | Carrega 1 linha por arquivo em `controle.carga` (`fonte = 'SISAB'`), insere `bronze.sisab_raw` e `silver.sisab_valor` via `COPY` na mesma transação (idempotente por `sha256`) e confere automaticamente as views `gold.sisab_municipio_ano` e `gold.sisab_uf_ano` contra os Parquets da gold. |
 
 ### Esquema das camadas padronizadas (Parquet)
 
@@ -192,6 +195,7 @@ O pipeline segue o desenho padrão do `pipeline_sofia`, usando **Apache Parquet 
 O projeto requer **Python 3.10+**.
 
 - **Pipeline ETL (`etl/`) e testes (`tests/`):** requer **`pyarrow`** (leitura/escrita Parquet) e **`pytest`** (para rodar a suíte de testes).
+- **Carga no PostgreSQL (`etl/e6_carregar.py`):** requer **`psycopg[binary]`** (v3) ou **`psycopg2-binary`**.
 - **Extrator (`main.py` / `src/`):** requer **`playwright`** e o binário do Chromium.
 - **Gráficos (`analises/`):** requer **`matplotlib`**.
 
@@ -205,7 +209,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 pip install --upgrade pip
-pip install pyarrow pytest matplotlib playwright
+pip install pyarrow pytest matplotlib playwright psycopg2-binary
 playwright install chromium
 ```
 
@@ -217,7 +221,7 @@ playwright install chromium
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install --upgrade pip
-pip install pyarrow pytest matplotlib playwright
+pip install pyarrow pytest matplotlib playwright psycopg2-binary
 playwright install chromium
 ```
 
@@ -280,10 +284,61 @@ python etl/e4_validar.py                  # aceita --baixar-municipios e --base-
 python etl/e5_relatar.py
 ```
 
-### C. Testes automatizados e gráficos
+### C. Carga no Banco PostgreSQL (Etapa `E6`)
+
+Pré-requisitos no banco (executados uma única vez pelo admin):
+
+1. `database/criar_usuarios.sql` (como superusuário, já cria PostGIS, schemas e privilégios padrão).
+2. `database/criar_tabelas_sofia_revisado.sql`, `database/fontes/00_ajustar_controle_carga.sql` e `database/fontes/criar_tabelas_sisab.sql` (sob `SET ROLE sofia_admin;`).
+3. `python database/carregar_referencias.py` (preenche `silver.regiao`, `silver.uf` e `silver.municipio`).
+
+**Configuração da conexão (com túnel aberto, sem gravar senha no Git):**
+
+O `etl/e6_carregar.py` aceita `--dsn`, URL direta em `SOFIA_DB_URL` / `DATABASE_URL`, ou as variáveis `SOFIA_DB_HOST`, `SOFIA_DB_PORT`, `SOFIA_DB_NAME`, `SOFIA_DB_USER` e `SOFIA_DB_PASSWORD` (com fallback para `PG*`):
 
 ```bash
-# executa toda a suite de testes (extratores, auditor, checkpoint, E2 e integracao E1..E5)
+# Linux / WSL (lendo a senha sem exibir na tela)
+export SOFIA_DB_HOST="127.0.0.1"
+export SOFIA_DB_PORT="30544"
+export SOFIA_DB_NAME="rede_sofia"
+export SOFIA_DB_USER="sofia_carga"
+read -s -p "Senha: " SOFIA_DB_PASSWORD && export SOFIA_DB_PASSWORD && echo
+```
+
+```powershell
+# Windows PowerShell (lendo a senha de forma segura)
+$env:SOFIA_DB_HOST = "127.0.0.1"
+$env:SOFIA_DB_PORT = "30544"
+$env:SOFIA_DB_NAME = "rede_sofia"
+$env:SOFIA_DB_USER = "sofia_carga"
+$sec = Read-Host 'Senha' -AsSecureString
+$env:SOFIA_DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+```
+
+*(Alternativa via URL do túnel: defina `SOFIA_DB_URL` na sessão do terminal sem salvar em arquivo versionado.)*
+
+**Execução da carga (mesmo código para lotes `J` e `L`):**
+
+```bash
+# 1. simulacao offline sem banco (valida CSVs da bronze x silver Parquet e hashes)
+python etl/e6_carregar.py --prefixo-lote J --simular
+
+# 2. carga dos 6 modulos por CID (lotes J0001..J0006)
+python etl/e6_carregar.py --prefixo-lote J
+
+# 3. carga do modulo Condicao Avaliada (lotes Lxxxx - Leticia) com o mesmo script
+python etl/e6_carregar.py --prefixo-lote L
+
+# 4. conferencia das cargas no banco (K1 a K5) usando o manifesto E2 do SISAB
+python database/conferir_cargas.py --manifesto SISAB=data/silver/relatorio_e2_silver.json
+```
+
+> **Idempotência e garantia de integridade:** cada CSV mensal roda em transação única (`controle.carga` → `COPY bronze.sisab_raw` → `COPY silver.sisab_valor` com `id_bronze`). Arquivos já concluídos com o mesmo `sha256` são pulados automaticamente; se um arquivo falhar, sua transação é desfeita sem deixar dados parciais. Ao final, as views `gold.sisab_municipio_ano` e `gold.sisab_uf_ano` são conferidas contra os Parquets da gold.
+
+### D. Testes automatizados e gráficos
+
+```bash
+# executa toda a suite de testes (extratores, auditor, checkpoint, E2, E6 e integracao E1..E5)
 pytest -v tests/
 
 # gera os graficos de morbidade por regiao a partir da gold em Parquet
