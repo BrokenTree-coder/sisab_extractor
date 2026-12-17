@@ -1172,6 +1172,7 @@ def gerar_resumo_markdown(relatorio: dict[str, Any]) -> str:
 
         # K1 por fonte
         txt_k1 = "-"
+        tem_cargas_k1: bool | None = None
         if k1:
             if k1["status"] == "pendente":
                 txt_k1 = "pendente"
@@ -1186,6 +1187,7 @@ def gerar_resumo_markdown(relatorio: dict[str, Any]) -> str:
                 com_exp = [
                     r for r in det1.get("com_explicacao", []) if str(r.get("fonte", "")).upper() == fonte
                 ]
+                tem_cargas_k1 = bool(status_f)
                 if not status_f:
                     txt_k1 = "sem cargas"
                     diferencas.append((fonte, "K1", "Nenhuma carga registrada em controle.carga.", resp))
@@ -1218,6 +1220,8 @@ def gerar_resumo_markdown(relatorio: dict[str, Any]) -> str:
         if k2:
             if k2["status"] == "pendente":
                 txt_k2 = "pendente"
+            elif tem_cargas_k1 is False:
+                txt_k2 = "sem cargas"
             else:
                 det2 = k2.get("detalhes", {})
                 div_sem = [
