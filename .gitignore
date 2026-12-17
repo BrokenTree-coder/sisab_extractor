@@ -25,3 +25,6 @@ inspecionar_rede.py
 .idea/
 .DS_Store
 Thumbs.db
+
+.env
+.env.*

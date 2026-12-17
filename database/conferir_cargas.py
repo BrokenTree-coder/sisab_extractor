@@ -59,6 +59,10 @@ from typing import Any
 # Montado por concatenacao para evitar falso positivo do proprio script em K5.
 PADRAO_SENHA_K5 = "PASSWORD" + "="
 RE_VALOR_SENHA = re.compile(r"password\s*=\s*(.*)$", re.IGNORECASE)
+RE_TOKEN_SENHA = re.compile(r'password\s*=\s*("[^"]*"|\'[^\']*\'|\S*)', re.IGNORECASE)
+RE_REF_VAR_AMBIENTE = re.compile(
+    r"^(?:\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\$env:[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$"
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -991,14 +995,22 @@ def verificar_k4_chave_territorial(conn: Any, limite_excecoes: int = 50) -> dict
 # =====================================================================
 
 
-def _valor_senha_e_vazio(linha: str) -> bool:
-    """Retorna True apenas se o valor atribuido apos '=' estiver vazio."""
-    match = RE_VALOR_SENHA.search(linha)
-    if not match:
+def _token_senha_seguro(token: str) -> bool:
+    """Retorna True se o valor for vazio ou referencia pura a variavel de ambiente."""
+    limpo = token.strip()
+    if len(limpo) >= 2 and limpo[0] == limpo[-1] and limpo[0] in ('"', "'"):
+        limpo = limpo[1:-1].strip()
+    if limpo == "":
         return True
-    valor = match.group(1).strip()
-    # Aceita apenas vazio literal (ex.: VAR_SENHA= ou VAR_SENHA="" ou VAR_SENHA='')
-    return valor in ("", '""', "''")
+    return RE_REF_VAR_AMBIENTE.fullmatch(limpo) is not None
+
+
+def _valor_senha_e_vazio(linha: str) -> bool:
+    """Retorna True apenas se todas as atribuicoes na linha forem vazias ou referencias de env."""
+    matches = list(RE_TOKEN_SENHA.finditer(linha))
+    if not matches:
+        return True
+    return all(_token_senha_seguro(m.group(1)) for m in matches)
 
 
 def _mascarar_linha_senha(linha: str) -> str:
@@ -1052,7 +1064,7 @@ def verificar_k5_senha_fora_do_git(repo_dir: Path) -> dict[str, Any]:
         status = "aprovado"
         resumo = (
             f"Nenhuma senha preenchida encontrada no Git "
-            f"({len(vazias)} ocorrencia(s) de variavel vazia)."
+            f"({len(vazias)} ocorrencia(s) de variavel vazia ou referencia de ambiente)."
         )
 
     return {
