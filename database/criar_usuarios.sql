@@ -81,6 +81,12 @@ GRANT sofia_admin TO admin_jean;
 GRANT sofia_admin TO admin_edson;
 
 -- Torna o grupo sofia_admin proprietario dos schemas e concede privilegios
+-- (CREATE no banco evita erro em scripts com CREATE SCHEMA IF NOT EXISTS)
+DO $$
+BEGIN
+    EXECUTE format('GRANT CREATE ON DATABASE %I TO sofia_admin', current_database());
+END
+$$;
 ALTER SCHEMA bronze OWNER TO sofia_admin;
 ALTER SCHEMA silver OWNER TO sofia_admin;
 ALTER SCHEMA gold OWNER TO sofia_admin;
